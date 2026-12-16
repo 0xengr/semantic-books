@@ -84,4 +84,53 @@ If the authenticated probe shows `qwen3-embedding-8b` is unavailable to the Go s
 
 ## Task 2 — LanceDB vector + FTS and workspace runtime
 
-**Status:** Not started.
+**Status:** Verified under Bun — no Node fallback required.  
+**API/script runtime decision:** Use **Bun** for the API and ingestion/embedding/evaluation scripts. The planned Next.js + Hono workspace co-residency check passed under Bun.
+
+### Probe command
+
+```bash
+bun scripts/spikes/lancedb-probe.ts
+```
+
+Package installed: `@lancedb/lancedb@0.42.1` (native module; Bun reported blocked lifecycle scripts for `onnxruntime-node` and `protobufjs`, but the prebuilt LanceDB native binding loaded and all checks passed without running them).
+
+### Recorded facts
+
+| Fact | Result |
+|---|---|
+| Runtime | Bun `1.4.5`, Linux x64 |
+| Database path | Temporary local directory created with `mkdtemp`, then deleted after the probe |
+| Table creation / insert | `connect(dir)` → `createTable("books", rows)`; 5 rows stored |
+| FTS index | `table.createIndex("text", { config: lancedb.Index.fts() })`; `listIndices()` reported `name: "text_idx"`, `columns: ["text"]`, `indexType: "FTS"` |
+| Cosine vector search | `table.search([1,0,0,0]).distanceType("cosine")` returned results ordered by ascending `_distance`: `exact` `0`, `close` `~0.2`, `orthogonal` `1`, `physics` `1`, `opposite` `2` |
+| Distance → similarity | `1 - _distance` produced `exact ≈ 1.0`, `close ≈ 0.8`, `orthogonal ≈ 0.0`, `physics ≈ 0.0`, `opposite ≈ -1.0` (verified within `1e-4`) |
+| Vector metadata filter | `.where("category = 'Technology'")` restricted cosine results to `exact`, `close`, `opposite` in that order |
+| FTS query | `table.query().fullTextSearch("software", { columns: ["text"] }).select(["id", "category", "text", "_score"])` returned `exact`, `close`, `opposite` with numeric `_score`; `Lifestyle`/`Science` rows excluded |
+| Filtered FTS | `.where("category = 'Technology' AND publishedYear >= 2018")` returned only `exact` and `close` |
+| Persistence | Reopened the same directory with a fresh `connect` + `openTable("books")`; row count remained 5, FTS returned the 3 matching rows, and cosine search top result remained `exact` |
+| Probe result | Exit `0`; all 8 checks passed (`tableCreated`, `ftsIndexListed`, `vectorSearchOrder`, `similaritySemantics`, `vectorFilter`, `ftsQuery`, `ftsFilter`, `persistence`) |
+
+### Next.js + Hono workspace co-residency check
+
+Performed in a disposable Bun workspace at `/tmp/opencode/next-hono-check` (not committed; the repository restructure happens in Tasks 3–4) with root `workspaces: ["apps/*"]` and two workspace packages:
+
+- `apps/web`: Next.js `16.4.6`, React `19.3.1`, minimal App Router page.
+- `apps/api`: Hono `5.0.3`, `GET /health` returning `{ "ok": true }`, a `bun:test` request test, and a `bun build --target=bun` script.
+
+Results:
+
+- `bun install` recognized both packages as workspaces (`api@workspace:apps/api`, `web@workspace:apps/web`).
+- `apps/web`: `bun run build` (Next.js 16.4.6 / Turbopack) succeeded and generated `/` output.
+- `apps/api`: `bun run test` passed 1 test / 2 assertions; `bun run build` bundled `src/app.ts` for Bun successfully.
+- **Co-residency: PASS.** Next.js and Hono can coexist in the planned `apps/*` Bun workspace; no workspace-level blocker found.
+
+### Adapter facts for Task 12
+
+- `@lancedb/lancedb` exports `connect`, `Index`, and typed table/query builders under Bun.
+- `table.search(vector).distanceType("cosine")` returns `_distance` values where `similarity = 1 - _distance`, matching `identical ≈ 1`, `orthogonal ≈ 0`, `opposite ≈ -1`.
+- `table.query().where(...)` works on both vector search and `.query().fullTextSearch(...)`; SQL-style predicates such as `category = 'Technology' AND publishedYear >= 2018` work as pre-filters.
+- `table.listIndices()` reports the FTS index (`columns`, `indexType`) and can be used by index-build verification.
+- `table.createTable(name, rows)` infers numeric array columns as vectors; `number[]` field works for cosine search without an explicit Arrow schema in this probe.
+- Reopening a persisted local directory works with a fresh `connect` + `openTable`; no close call was needed in the probe.
+- Node fallback is documented but not required: if a future Bun/LanceDB regression occurs, run the same probe with `node scripts/spikes/lancedb-probe.ts` and record the result before switching API scripts to Node.
