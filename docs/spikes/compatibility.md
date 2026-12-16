@@ -9,8 +9,8 @@ This file records the Phase 0 compatibility gates. Task 2 (LanceDB + workspace) 
 
 ## Task 1 — OpenCode Go embeddings access
 
-**Status:** Blocked on owner credential — live authenticated probe not yet run.  
-`OPENCODE_API_KEY` was not present in the implementation environment, so the probe could not verify `qwen3-embedding-8b` access or receive real 4096-dimensional vectors. Do not build on this provider until the live probe is run and the results below are updated.
+**Status:** Verified — live authenticated probe passed.  
+`qwen3-embedding-8b` is reachable through OpenCode Go with the owner's Go subscription and returns 4096-dimensional unit-norm vectors for both document-style and query-style inputs.
 
 ### Probe command
 
@@ -37,8 +37,23 @@ The probe prints a machine-readable JSON summary to stdout and exits non-zero if
 | Request body shape | `{ "model": string, "input": [documentText, queryText], "dimensions": 4096 }` |
 | Document input style | Plain labeled text: `Title:`, `Authors:`, `Categories:`, `Subjects:`, `Keywords:`, `Description:` lines |
 | Query input style | Qwen instruction format: `Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: <query>` (to be re-confirmed against model documentation in Task 11) |
-| Live success response / returned dimensions / fields / latency / usage / metering | **Not verified — `OPENCODE_API_KEY` unavailable** |
+| Live HTTP result | `200`, `content-type: application/json`, `server: cloudflare`, ~909 ms for the 2-input batch |
+| Live response top-level fields | `object`, `model`, `data`, `usage` |
+| Live response `model` value | `qwen3-embedding-8b` |
+| Live data item fields | `object`, `index`, `embedding` |
+| Live vectors | 2 vectors (document and query), each 4096 finite numbers, L2 norm exactly `1` (provider already returns unit-norm vectors; adapter will still normalize defensively) |
+| Live usage / metering | `usage.prompt_tokens: 83`, `usage.total_tokens: 83`, `usage.cost: 0`; `usage.opencode.billing_source: "go"`, `list_cost: 8.3e-7`, `allowance: 0.00000498`, token breakdown `{ input: 83, output: 0, reasoning: 0, cache_read: 0, cache_write_5m: 0, cache_write_1h: 0 }` |
+| Live response headers | No rate-limit/quota headers were returned; only `content-type`, `date`, and `server` were relevant. |
 | Live error behavior observed | Unauthenticated request to the endpoint returned HTTP `401` after ~0.39 s with `content-type: application/json` and body `{"error":{"type":"authentication_error","message":"OpenCode Go requires an API key"}}`. No rate-limit/quota/usage headers were present on this response. |
+
+### Adapter facts for Task 11
+
+- Batch input arrays are supported: one request with two string inputs returned two vectors in matching order with `data[i].index` equal to `i`.
+- Request body can be kept minimal: `{ model, input, dimensions }`; no `encoding_format` is required and embeddings come back as JSON number arrays.
+- The endpoint returns provider-side billing metadata under `usage.opencode`; logs should not assume `usage.cost` alone represents spend.
+- The response model matches the requested model ID.
+- `OPENCODE_API_KEY` authenticates via `Authorization: Bearer <key>`.
+- No model fallback is required; the approved `qwen3-embedding-8b` model works at 4096 dimensions.
 
 ### Script self-validation (not a provider check)
 
