@@ -1,0 +1,17 @@
+{
+  "name": "@semantic-books/embeddings",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@semantic-books/schemas": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}
