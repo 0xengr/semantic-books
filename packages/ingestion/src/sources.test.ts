@@ -310,6 +310,7 @@ describe("OpenLibraryClient", () => {
       expect(fields).toContain("author_name");
       expect(fields).toContain("subject");
       expect(fields).toContain("cover_i");
+      expect(fields).toContain("description");
     } finally {
       await rm(cacheDir, { recursive: true, force: true });
     }

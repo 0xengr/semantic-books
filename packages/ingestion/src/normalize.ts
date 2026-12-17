@@ -5,6 +5,12 @@ import type {
   WorkIdentifiers,
 } from "@semantic-books/schemas";
 import type { GoogleBooksVolume } from "./google-books";
+import {
+  GOOGLE_BOOKS_ATTRIBUTION,
+  GOOGLE_BOOKS_LICENSE,
+  OPEN_LIBRARY_ATTRIBUTION,
+  OPEN_LIBRARY_LICENSE,
+} from "./licensing";
 import type {
   OpenLibraryEdition,
   OpenLibrarySearchDoc,
@@ -306,6 +312,7 @@ export function normalizeOpenLibraryRecord(
 
   const description = firstNonEmptyCleanedDescription(
     work?.description,
+    search?.description,
     ...editions.map((edition) => edition.description)
   );
 
@@ -451,6 +458,8 @@ export function normalizeOpenLibraryRecord(
       sourceId: workId,
       ...(sourceUrl !== undefined ? { sourceUrl } : {}),
       fields,
+      license: OPEN_LIBRARY_LICENSE,
+      attribution: OPEN_LIBRARY_ATTRIBUTION,
     });
   }
 
@@ -476,8 +485,8 @@ export function normalizeOpenLibraryRecord(
     provenance,
     source: "open_library",
     sourceUrl,
-    license: undefined,
-    attribution: undefined,
+    license: OPEN_LIBRARY_LICENSE,
+    attribution: OPEN_LIBRARY_ATTRIBUTION,
   };
 }
 
@@ -570,6 +579,8 @@ export function normalizeGoogleBooksVolume(
               ? { sourceUrl: normalizedSourceUrl }
               : {}),
             fields,
+            license: GOOGLE_BOOKS_LICENSE,
+            attribution: GOOGLE_BOOKS_ATTRIBUTION,
           },
         ]
       : [];
@@ -596,8 +607,8 @@ export function normalizeGoogleBooksVolume(
     provenance,
     source: "google_books",
     sourceUrl: normalizedSourceUrl,
-    license: undefined,
-    attribution: undefined,
+    license: GOOGLE_BOOKS_LICENSE,
+    attribution: GOOGLE_BOOKS_ATTRIBUTION,
   };
 }
 

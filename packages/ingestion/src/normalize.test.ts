@@ -7,6 +7,12 @@ import {
 } from "./eligibility";
 import type { GoogleBooksVolume } from "./google-books";
 import {
+  GOOGLE_BOOKS_ATTRIBUTION,
+  GOOGLE_BOOKS_LICENSE,
+  OPEN_LIBRARY_ATTRIBUTION,
+  OPEN_LIBRARY_LICENSE,
+} from "./licensing";
+import {
   cleanDescription,
   deriveKeywords,
   isbn10To13,
@@ -436,8 +442,8 @@ describe("normalizeOpenLibraryRecord", () => {
       },
       source: "open_library",
       sourceUrl: "https://openlibrary.org/works/OL123W",
-      license: undefined,
-      attribution: undefined,
+      license: OPEN_LIBRARY_LICENSE,
+      attribution: OPEN_LIBRARY_ATTRIBUTION,
     });
     expect(draft.editions).toEqual([
       {
@@ -488,6 +494,21 @@ describe("normalizeOpenLibraryRecord", () => {
       updatedAt: "2026-12-17T00:00:00.000Z",
     });
     expect(parsed.title).toBe("The Example Book");
+  });
+
+  test("uses the Open Library search description when detail records omit one", () => {
+    const draft = normalizeOpenLibraryRecord({
+      search: {
+        key: "/works/OL555W",
+        title: "Search Description Book",
+        author_name: ["Search Author"],
+        subject: ["Science"],
+        description: "<p>Search level &nbsp;description.</p>",
+      },
+    });
+
+    expect(draft.description).toBe("Search level description.");
+    expect(draft.provenance[0]?.fields).toContain("description");
   });
 
   test("preserves missing fields and leaves optional fields undefined", () => {
@@ -584,8 +605,8 @@ describe("normalizeGoogleBooksVolume", () => {
       identifiers: { googleBooksId: "gb-volume-1" },
       source: "google_books",
       sourceUrl: "https://books.google.com/books/about/Example.html?id=abc",
-      license: undefined,
-      attribution: undefined,
+      license: GOOGLE_BOOKS_LICENSE,
+      attribution: GOOGLE_BOOKS_ATTRIBUTION,
     });
     expect(draft.provenance).toHaveLength(1);
     expect(draft.provenance[0]).toMatchObject({

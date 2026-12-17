@@ -26,6 +26,7 @@ export const DEFAULT_OPEN_LIBRARY_SEARCH_FIELDS = [
   "publish_year",
   "ratings_average",
   "ratings_count",
+  "description",
 ] as const;
 
 export interface OpenLibrarySearchParams {
@@ -57,6 +58,7 @@ export interface OpenLibrarySearchDoc {
   publish_year?: number[];
   ratings_average?: number;
   ratings_count?: number;
+  description?: string | OpenLibraryDescription;
 }
 
 export interface OpenLibrarySearchResponse {
