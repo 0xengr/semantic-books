@@ -53,6 +53,9 @@
     "packages/ingestion": {
       "name": "@semantic-books/ingestion",
       "version": "0.0.0",
+      "dependencies": {
+        "@semantic-books/schemas": "workspace:*",
+      },
     },
     "packages/schemas": {
       "name": "@semantic-books/schemas",

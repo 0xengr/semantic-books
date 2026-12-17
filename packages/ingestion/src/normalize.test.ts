@@ -1,18 +1,27 @@
 import { describe, expect, test } from "bun:test";
+import { WorkSchema } from "@semantic-books/schemas";
 import {
   ELIGIBILITY_FAILURE_REASONS,
   checkEligibility,
   isEligible,
 } from "./eligibility";
+import type { GoogleBooksVolume } from "./google-books";
 import {
   cleanDescription,
   deriveKeywords,
   isbn10To13,
   isbn13To10,
+  normalizeGoogleBooksVolume,
   normalizeIsbn,
   normalizeIsbnList,
+  normalizeOpenLibraryRecord,
   normalizeSubjects,
 } from "./normalize";
+import type {
+  OpenLibraryEdition,
+  OpenLibrarySearchDoc,
+  OpenLibraryWork,
+} from "./open-library";
 import {
   CATEGORY_LABELS,
   CATEGORY_SLUGS,
@@ -340,6 +349,298 @@ describe("subjects and keyword derivation", () => {
       "philosophy",
       "science fiction",
       "machine learning",
+    ]);
+  });
+});
+
+describe("normalizeOpenLibraryRecord", () => {
+  test("normalizes Open Library search, work detail, and editions into a Work draft", () => {
+    const search: OpenLibrarySearchDoc = {
+      key: "/works/OL123W",
+      title: "  The   Search Title ",
+      subtitle: " Search Subtitle ",
+      author_name: [" Ada  Lovelace ", "ada lovelace", "", "Grace Hopper"],
+      first_publish_year: 1843,
+      publisher: ["  Analytical   Press ", "Second Press"],
+      isbn: ["0-13-110362-8"],
+      cover_i: 111,
+      edition_count: 2,
+      edition_key: ["OL456M", "OL789M"],
+      language: ["eng"],
+      subject: ["Computer Science", "Biography", "Science"],
+      publish_year: [1843, 1850],
+      ratings_average: 4.25,
+      ratings_count: 120,
+    };
+    const work: OpenLibraryWork = {
+      key: "/works/OL123W",
+      title: "The Example Book",
+      subtitle: "A Subtitle",
+      description: {
+        type: "text",
+        value:
+          "<p>An <b>example</b>&nbsp;description.</p><script>drop()</script>",
+      },
+      subjects: ["Science", "Philosophy"],
+      covers: [999],
+      authors: [{ author: { key: "/authors/OL1A" } }],
+      first_publish_date: "1843",
+    };
+    const editions: OpenLibraryEdition[] = [
+      {
+        key: "/books/OL456M",
+        title: "  Example   Edition ",
+        publishers: [" Print House "],
+        publish_date: "1843",
+        publish_year: 1843,
+        isbn_10: ["0-13-110362-8"],
+        isbn_13: ["9780131103627"],
+        covers: [888],
+        works: [{ key: "/works/OL123W" }],
+        languages: [{ key: "/languages/eng" }],
+        ocaid: " example01 ",
+      },
+      {
+        key: "/books/OL789M",
+        title: "Later Edition",
+        publishers: ["Later House"],
+        publish_date: "1850",
+        isbn_13: ["978-0-306-40615-7"],
+        covers: [777],
+        languages: [{ key: "/languages/eng" }],
+      },
+    ];
+
+    const draft = normalizeOpenLibraryRecord({ search, work, editions });
+
+    expect(draft).toMatchObject({
+      title: "The Example Book",
+      subtitle: "A Subtitle",
+      authors: ["Ada Lovelace", "Grace Hopper"],
+      description: "An example description.",
+      subjects: ["Science", "Philosophy", "Computer Science", "Biography"],
+      categories: ["science", "philosophy", "technology"],
+      keywords: ["science", "philosophy", "computer science", "biography"],
+      publisher: "Analytical Press",
+      publishedDate: "1843",
+      publishedYear: 1843,
+      isbn10: ["0131103628", "0306406152"],
+      isbn13: ["9780131103627", "9780306406157"],
+      language: "en",
+      coverUrl: "https://covers.openlibrary.org/b/id/999-L.jpg",
+      rating: 4.25,
+      ratingsCount: 120,
+      identifiers: {
+        openLibraryWorkId: "OL123W",
+        internetArchiveId: "example01",
+      },
+      source: "open_library",
+      sourceUrl: "https://openlibrary.org/works/OL123W",
+      license: undefined,
+      attribution: undefined,
+    });
+    expect(draft.editions).toEqual([
+      {
+        editionId: "OL456M",
+        title: "Example Edition",
+        isbn10: ["0131103628"],
+        isbn13: ["9780131103627"],
+        publisher: "Print House",
+        publishedDate: "1843",
+        coverUrl: "https://covers.openlibrary.org/b/id/888-L.jpg",
+        source: "open_library",
+        sourceUrl: "https://openlibrary.org/books/OL456M",
+      },
+      {
+        editionId: "OL789M",
+        title: "Later Edition",
+        isbn10: ["0306406152"],
+        isbn13: ["9780306406157"],
+        publisher: "Later House",
+        publishedDate: "1850",
+        coverUrl: "https://covers.openlibrary.org/b/id/777-L.jpg",
+        source: "open_library",
+        sourceUrl: "https://openlibrary.org/books/OL789M",
+      },
+    ]);
+    expect(draft.provenance).toHaveLength(1);
+    expect(draft.provenance[0]).toMatchObject({
+      source: "open_library",
+      sourceId: "OL123W",
+      sourceUrl: "https://openlibrary.org/works/OL123W",
+    });
+    expect(draft.provenance[0]?.fields).toEqual(
+      expect.arrayContaining([
+        "title",
+        "authors",
+        "description",
+        "categories",
+        "editions",
+        "isbn13",
+        "coverUrl",
+      ])
+    );
+
+    const parsed = WorkSchema.parse({
+      ...draft,
+      id: "ol-OL123W",
+      createdAt: "2026-12-17T00:00:00.000Z",
+      updatedAt: "2026-12-17T00:00:00.000Z",
+    });
+    expect(parsed.title).toBe("The Example Book");
+  });
+
+  test("preserves missing fields and leaves optional fields undefined", () => {
+    const draft = normalizeOpenLibraryRecord({
+      search: { key: "/works/OL999W", title: "Title Only" },
+    });
+
+    expect(draft).toMatchObject({
+      title: "Title Only",
+      authors: [],
+      description: "",
+      categories: [],
+      subjects: [],
+      keywords: [],
+      isbn10: [],
+      isbn13: [],
+      language: "en",
+      editions: [],
+      identifiers: { openLibraryWorkId: "OL999W" },
+      source: "open_library",
+      sourceUrl: "https://openlibrary.org/works/OL999W",
+    });
+    expect(draft.subtitle).toBeUndefined();
+    expect(draft.publisher).toBeUndefined();
+    expect(draft.publishedDate).toBeUndefined();
+    expect(draft.publishedYear).toBeUndefined();
+    expect(draft.coverUrl).toBeUndefined();
+    expect(draft.rating).toBeUndefined();
+    expect(draft.ratingsCount).toBeUndefined();
+    expect(checkEligibility(draft).failures).toEqual([
+      "missing_author",
+      "missing_description",
+      "missing_category_or_subject",
+    ]);
+
+    const missingTitle = normalizeOpenLibraryRecord({
+      work: { key: "/works/OL2W", title: "   " },
+    });
+    expect(checkEligibility(missingTitle).failures).toContain("missing_title");
+  });
+});
+
+describe("normalizeGoogleBooksVolume", () => {
+  test("normalizes Google Books volume metadata and enrichment fields", () => {
+    const volume: GoogleBooksVolume = {
+      id: "gb-volume-1",
+      volumeInfo: {
+        title: "  A   Google Book ",
+        subtitle: "Sub",
+        authors: [" Author One ", "author one", "Author Two"],
+        description: "<p>Dirty&nbsp;<b>description</b> &amp; more.</p>",
+        categories: ["Science Fiction", "Philosophy"],
+        publisher: "  Google   Press ",
+        publishedDate: " 2019-03-05 ",
+        industryIdentifiers: [
+          { type: "ISBN_13", identifier: "978-0-13-110362-7" },
+          { type: "ISBN_10", identifier: "0-13-110362-8" },
+          { type: "OTHER", identifier: "OCLC:12345" },
+        ],
+        pageCount: 350,
+        language: "en",
+        imageLinks: {
+          thumbnail: "http://books.google.com/books/content?id=abc",
+          large: "http://books.google.com/books/content?id=abc&zoom=1",
+        },
+        averageRating: 4.5,
+        ratingsCount: 42,
+        infoLink: "https://books.google.com/books?id=abc",
+        canonicalVolumeLink:
+          "https://books.google.com/books/about/Example.html?id=abc",
+      },
+    };
+
+    const draft = normalizeGoogleBooksVolume(volume);
+
+    expect(draft).toMatchObject({
+      title: "A Google Book",
+      subtitle: "Sub",
+      authors: ["Author One", "Author Two"],
+      description: "Dirty description & more.",
+      categories: ["fiction", "philosophy"],
+      subjects: ["Science Fiction", "Philosophy"],
+      keywords: ["science fiction", "philosophy"],
+      publisher: "Google Press",
+      publishedDate: "2019-03-05",
+      publishedYear: 2019,
+      isbn10: ["0131103628"],
+      isbn13: ["9780131103627"],
+      language: "en",
+      coverUrl: "https://books.google.com/books/content?id=abc&zoom=1",
+      rating: 4.5,
+      ratingsCount: 42,
+      editions: [],
+      identifiers: { googleBooksId: "gb-volume-1" },
+      source: "google_books",
+      sourceUrl: "https://books.google.com/books/about/Example.html?id=abc",
+      license: undefined,
+      attribution: undefined,
+    });
+    expect(draft.provenance).toHaveLength(1);
+    expect(draft.provenance[0]).toMatchObject({
+      source: "google_books",
+      sourceId: "gb-volume-1",
+      sourceUrl: "https://books.google.com/books/about/Example.html?id=abc",
+    });
+    expect(draft.provenance[0]?.fields).toEqual(
+      expect.arrayContaining([
+        "title",
+        "authors",
+        "description",
+        "categories",
+        "rating",
+        "ratingsCount",
+      ])
+    );
+  });
+
+  test("drops invalid optional values and leaves missing fields for eligibility", () => {
+    const draft = normalizeGoogleBooksVolume({
+      id: "vol-min",
+      volumeInfo: {
+        title: "Minimal",
+        averageRating: 8,
+        ratingsCount: -3,
+      },
+    });
+
+    expect(draft).toMatchObject({
+      title: "Minimal",
+      authors: [],
+      description: "",
+      categories: [],
+      subjects: [],
+      keywords: [],
+      isbn10: [],
+      isbn13: [],
+      language: "en",
+      editions: [],
+      identifiers: { googleBooksId: "vol-min" },
+      source: "google_books",
+      sourceUrl: "https://books.google.com/books?id=vol-min",
+    });
+    expect(draft.subtitle).toBeUndefined();
+    expect(draft.publisher).toBeUndefined();
+    expect(draft.publishedDate).toBeUndefined();
+    expect(draft.publishedYear).toBeUndefined();
+    expect(draft.coverUrl).toBeUndefined();
+    expect(draft.rating).toBeUndefined();
+    expect(draft.ratingsCount).toBeUndefined();
+    expect(checkEligibility(draft).failures).toEqual([
+      "missing_author",
+      "missing_description",
+      "missing_category_or_subject",
     ]);
   });
 });
