@@ -58,6 +58,15 @@
         "zod": "^4.6.7",
       },
     },
+    "packages/engine": {
+      "name": "@semantic-books/engine",
+      "version": "0.0.0",
+      "dependencies": {
+        "@lancedb/lancedb": "^0.42.1",
+        "@semantic-books/schemas": "workspace:*",
+        "apache-arrow": "21.2.0",
+      },
+    },
     "packages/ingestion": {
       "name": "@semantic-books/ingestion",
       "version": "0.0.0",
@@ -333,6 +342,8 @@
     "@semantic-books/api": ["@semantic-books/api@workspace:apps/api"],
 
     "@semantic-books/embeddings": ["@semantic-books/embeddings@workspace:packages/embeddings"],
+
+    "@semantic-books/engine": ["@semantic-books/engine@workspace:packages/engine"],
 
     "@semantic-books/ingestion": ["@semantic-books/ingestion@workspace:packages/ingestion"],
 

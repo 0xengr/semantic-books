@@ -1,0 +1,18 @@
+{
+  "name": "@semantic-books/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@lancedb/lancedb": "^0.42.1",
+    "@semantic-books/schemas": "workspace:*",
+    "apache-arrow": "21.2.0"
+  }
+}
