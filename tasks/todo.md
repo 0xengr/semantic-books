@@ -484,13 +484,13 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 **Description:** Translate the design contract into the web app's design tokens, typography, warm neutral palette, focus styles, and shared header/footer shell with search entry and navigation.
 
 **Acceptance criteria:**
-- [ ] Serif display + sans body typography, editorial spacing/radius tokens, and accessible contrast are implemented via Tailwind/CSS variables (no arbitrary one-off values).
-- [ ] Shell includes skip link, site navigation, search access, and responsive header/footer.
-- [ ] No AI-aesthetic patterns (purple default palette, decorative gradients, shadow-heavy chrome) appear.
+- [x] Serif display + sans body typography, editorial spacing/radius tokens, and accessible contrast are implemented via Tailwind/CSS variables (no arbitrary one-off values).
+- [x] Shell includes skip link, site navigation, search access, and responsive header/footer.
+- [x] No AI-aesthetic patterns (purple default palette, decorative gradients, shadow-heavy chrome) appear.
 
 **Verification:**
-- [ ] Run: `bun run build`.
-- [ ] Manual check: keyboard focus order, skip link, contrast, 320/1440 px shell layout.
+- [x] Run: `bun run build`.
+- [x] Manual check: keyboard focus order, skip link, contrast, 320/1440 px shell layout.
 
 **Dependencies:** Tasks 21, 4  
 **Files likely touched:** `apps/web/app/globals.css`, `apps/web/app/layout.tsx`, `apps/web/components/site-header.tsx`, `apps/web/components/site-footer.tsx`  

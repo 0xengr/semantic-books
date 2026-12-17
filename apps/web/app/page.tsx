@@ -1,19 +1,12 @@
-import { Button } from "@/components/ui/button"
-
 export default function Page() {
   return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
-    </div>
+    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+      <h1 className="max-w-2xl font-serif text-4xl text-foreground sm:text-5xl">
+        Semantic Books
+      </h1>
+      <p className="mt-4 max-w-2xl text-base text-muted-foreground">
+        Search the catalog by meaning, exact title, or ISBN.
+      </p>
+    </section>
   )
 }
