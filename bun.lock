@@ -63,6 +63,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@lancedb/lancedb": "^0.42.1",
+        "@semantic-books/embeddings": "workspace:*",
         "@semantic-books/schemas": "workspace:*",
         "apache-arrow": "21.2.0",
       },
