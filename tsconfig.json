@@ -4,6 +4,6 @@
     "lib": ["esnext"],
     "types": ["bun"]
   },
-  "include": ["scripts/**/*.ts"],
+  "include": ["scripts/**/*.ts", "eval/**/*.ts"],
   "exclude": ["node_modules", "apps", "packages"]
 }

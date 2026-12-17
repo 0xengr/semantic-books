@@ -641,13 +641,13 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 **Description:** Author the committed evaluation dataset from catalog metadata: ~60 graded discovery queries, ~20 exact lookups, and ~10 similar-book seeds. Validate that every referenced ID exists and grades are complete.
 
 **Acceptance criteria:**
-- [ ] Counts meet spec (~60 discovery, ~20 exact, ~10 similar seeds), covering all 15 categories, cross-category topics, and missing-book scenarios.
-- [ ] Each discovery query has 3–5 relevant works graded 2/1/0; exact cases cover title variants, ISBN-10/13, and authors.
-- [ ] Validation test ensures IDs exist in snapshot and schema is valid; set is frozen before tuning with any later change requiring a recorded reason.
+- [x] Counts meet spec (~60 discovery, ~20 exact, ~10 similar seeds), covering all 15 categories, cross-category topics, and missing-book scenarios.
+- [x] Each discovery query has 3–5 relevant works graded 2/1/0; exact cases cover title variants, ISBN-10/13, and authors.
+- [x] Validation test ensures IDs exist in snapshot and schema is valid; set is frozen before tuning with any later change requiring a recorded reason.
 
 **Verification:**
-- [ ] Run: `bun test eval`.
-- [ ] Review coverage report and commit `eval/eval-set.json`.
+- [x] Run: `bun test eval`.
+- [x] Review coverage report and commit `eval/eval-set.json`.
 
 **Dependencies:** Task 10 (can run parallel with engine/UI work)  
 **Files likely touched:** `eval/eval-set.json`, `eval/validate.test.ts`  

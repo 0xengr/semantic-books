@@ -106,7 +106,7 @@ Data/evaluation work can begin once the snapshot exists; frontend can begin once
 - [ ] **Checkpoint K (Tasks 27–28):** All three pages work at 320/768/1024/1440 px, keyboard/axe checks pass, all states handled; owner review
 
 ### Phase 6 — Evaluation
-- [ ] **Task 29:** Curate and commit the evaluation set
+- [x] **Task 29:** Curate and commit the evaluation set
 - [ ] **Task 30:** Implement evaluation metrics and runner
 - [ ] **Task 31:** Run baseline comparison, tune within spec, complete false-positive review
 - [ ] **Checkpoint L (Tasks 29–31):** `bun run eval` meets all spec thresholds and the report is committed; owner reviews results

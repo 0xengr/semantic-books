@@ -1,0 +1,2346 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "frozen": true,
+  "frozenAt": "2026-12-17",
+  "snapshot": {
+    "path": "data/catalog/books.json",
+    "workCount": 2000,
+    "sha256": "0317f54d5c7eaf207bda70fd55406e657441805c2c1a5c1bee4d7d79f6e49f55"
+  },
+  "changeLog": [],
+  "discoveryQueries": [
+    {
+      "id": "discovery-01",
+      "query": "a beginner-friendly guide to programming with Python",
+      "intent": "category",
+      "categories": [
+        "technology"
+      ],
+      "notes": "Practical Python introductions; off-language programming book is a negative judgment.",
+      "judgments": [
+        {
+          "workId": "ol-OL17192141W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL19546442W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL15181426W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL515806W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL2036087W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-02",
+      "query": "the history of the internet and how Silicon Valley companies grew",
+      "intent": "category",
+      "categories": [
+        "technology"
+      ],
+      "notes": "Internet/tech history and Silicon Valley culture.",
+      "judgments": [
+        {
+          "workId": "ol-OL19765004W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL16815225W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL17074268W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL20646635W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL26466W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-03",
+      "query": "critical books about big tech, surveillance, and technology's social impact",
+      "intent": "category",
+      "categories": [
+        "technology"
+      ],
+      "notes": "Technology critique and surveillance capitalism.",
+      "judgments": [
+        {
+          "workId": "ol-OL21872710W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL24243008W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL137911W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL17919031W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL222976W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-04",
+      "query": "understanding cosmology, the Big Bang, and the scale of the universe",
+      "intent": "category",
+      "categories": [
+        "science"
+      ],
+      "notes": "Popular cosmology and astronomy; evolution book is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL1892617W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL15829966W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL2950948W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL46384W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1966488W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-05",
+      "query": "evolution by natural selection and the evidence for it",
+      "intent": "category",
+      "categories": [
+        "science"
+      ],
+      "notes": "Evolution and natural selection.",
+      "judgments": [
+        {
+          "workId": "ol-OL1966488W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL1966501W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL515361W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL8036314W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1892617W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-06",
+      "query": "how the brain produces consciousness and perception",
+      "intent": "category",
+      "categories": [
+        "science"
+      ],
+      "notes": "Neuroscience and consciousness; cancer history is a near-miss science book.",
+      "judgments": [
+        {
+          "workId": "ol-OL19363118W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL25224018W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL19662511W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL2707914W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL15540668W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-07",
+      "query": "learn calculus from first principles or as a beginner",
+      "intent": "category",
+      "categories": [
+        "mathematics"
+      ],
+      "notes": "Calculus textbooks and introductions; discrete math is unrelated.",
+      "judgments": [
+        {
+          "workId": "ol-OL100903W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL1084219W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL3169378W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL65847W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL3584303W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-08",
+      "query": "probability and statistics explained clearly, including how numbers can mislead",
+      "intent": "category",
+      "categories": [
+        "mathematics"
+      ],
+      "notes": "Statistics literacy and probabilistic thinking; topology is unrelated.",
+      "judgments": [
+        {
+          "workId": "ol-OL2975846W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL19167522W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL12404493W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1960756W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL4464424W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-09",
+      "query": "famous theorems and the beauty and history of mathematics",
+      "intent": "category",
+      "categories": [
+        "mathematics"
+      ],
+      "notes": "Popular math history and exposition; microeconomics is only adjacent.",
+      "judgments": [
+        {
+          "workId": "ol-OL31155W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL5747128W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL2040048W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL16681334W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL2637305W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-10",
+      "query": "dystopian and speculative science fiction about technology and society",
+      "intent": "category",
+      "categories": [
+        "fiction"
+      ],
+      "notes": "Speculative fiction and dystopia; classic romance is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL38501W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL731737W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL46398W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL15331302W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL66544W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-11",
+      "query": "nineteenth-century classic novels about society, class, and morality",
+      "intent": "category",
+      "categories": [
+        "fiction"
+      ],
+      "notes": "Classic social novels; contemporary domestic thriller is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL8193478W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL455305W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL15202030W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL53994W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL27729743W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-12",
+      "query": "coming-of-age stories about young people finding identity and belonging",
+      "intent": "category",
+      "categories": [
+        "fiction"
+      ],
+      "notes": "Coming-of-age fiction; adult legal thriller is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL2718328W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL509183W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL77744W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL15040856W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL76837W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-13",
+      "query": "epic fantasy quests with magic, dragons, and a hero's journey",
+      "intent": "category",
+      "categories": [
+        "fantasy"
+      ],
+      "notes": "Epic/high fantasy; literary romance is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL27482W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL7924103W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL5683445W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL7924143W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL66544W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-14",
+      "query": "fairy tales and portal fantasy adventures for younger readers",
+      "intent": "category",
+      "categories": [
+        "fantasy"
+      ],
+      "notes": "Children's/portal fantasy; Roman history is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL82563W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL70988W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL60149W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1636262W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL17340134W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-15",
+      "query": "mythic and urban fantasy about gods, hidden worlds, and old magic",
+      "intent": "category",
+      "categories": [
+        "fantasy"
+      ],
+      "notes": "Mythic/secondary-world fantasy; math textbook is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL13731150W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL18012166W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL20416941W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL20074045W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL3459498W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-16",
+      "query": "classic Agatha Christie murder mysteries with Poirot and Miss Marple",
+      "intent": "category",
+      "categories": [
+        "mystery"
+      ],
+      "notes": "Christie's classic detection; Sherlock Holmes is a near-miss by another author.",
+      "judgments": [
+        {
+          "workId": "ol-OL471932W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL471724W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL471895W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL471509W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL262454W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-17",
+      "query": "hard-boiled detective and noir crime fiction",
+      "intent": "category",
+      "categories": [
+        "mystery"
+      ],
+      "notes": "Noir and hard-boiled crime; cozy mystery is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL47266W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL15400581W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL553811W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL553754W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL20878311W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-18",
+      "query": "modern psychological suspense and domestic thrillers",
+      "intent": "category",
+      "categories": [
+        "mystery"
+      ],
+      "notes": "Contemporary domestic/psychological suspense; Golden Age mystery is a near-miss.",
+      "judgments": [
+        {
+          "workId": "ol-OL27729743W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL26121595W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL24315820W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL34224558W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL471509W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-19",
+      "query": "the history of India from ancient empires to independence",
+      "intent": "category",
+      "categories": [
+        "history"
+      ],
+      "notes": "Indian history; Roman history is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL360027W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL15858520W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL296039W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1077895W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL17340134W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-20",
+      "query": "the history of Africa, colonialism, and decolonization",
+      "intent": "category",
+      "categories": [
+        "history"
+      ],
+      "notes": "African and colonial history; Russian history is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL19980745W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL1940566W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL2701044W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL19996750W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL2011829W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-21",
+      "query": "the history of the United States from the colonies to the modern era",
+      "intent": "category",
+      "categories": [
+        "history"
+      ],
+      "notes": "US history surveys; English history is a near-miss.",
+      "judgments": [
+        {
+          "workId": "ol-OL50283W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL269698W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL1181798W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL71587W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL93567W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-22",
+      "query": "stoicism and ancient practical philosophy for modern life",
+      "intent": "category",
+      "categories": [
+        "philosophy"
+      ],
+      "notes": "Stoic and virtue-ethics practice; Tao of Physics is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL24348156W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL17756868W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL20046443W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL8273964W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL3258255W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-23",
+      "query": "existentialism and the philosophical search for meaning",
+      "intent": "category",
+      "categories": [
+        "philosophy"
+      ],
+      "notes": "Existentialist philosophy and existential psychology; political liberalism is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL1230690W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL1161325W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL3955364W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1230600W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL30310W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-24",
+      "query": "logic, language, and analytic philosophy",
+      "intent": "category",
+      "categories": [
+        "philosophy"
+      ],
+      "notes": "Analytic philosophy/logic; Stoic ethics is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL1410381W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL1410380W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL6408872W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL2949447W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL24348156W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-25",
+      "query": "how memory, habits, and decision-making shape human behavior",
+      "intent": "category",
+      "categories": [
+        "psychology"
+      ],
+      "notes": "Decision science and cognitive psychology; Jungian symbols are off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL17962180W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL19670523W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL17940461W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL17357767W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL95157W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-26",
+      "query": "attachment, romantic love, and healing in relationships",
+      "intent": "category",
+      "categories": [
+        "psychology"
+      ],
+      "notes": "Attachment and relationship psychology; cognition textbook is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL16929630W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL1184991W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL272408W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL4127813W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL58598W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-27",
+      "query": "social psychology, persuasion, and how groups influence behavior",
+      "intent": "category",
+      "categories": [
+        "psychology"
+      ],
+      "notes": "Social influence and group behavior; calculus is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL1589959W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL3902892W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL5749848W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL20126964W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1084219W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-28",
+      "query": "starting and scaling a technology startup",
+      "intent": "category",
+      "categories": [
+        "business"
+      ],
+      "notes": "Startup founding/scaling; power tactics are off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL16818208W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL18027210W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL1821254W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL15168112W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1968368W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-29",
+      "query": "leadership, management, and building strong organizational culture",
+      "intent": "category",
+      "categories": [
+        "business"
+      ],
+      "notes": "Leadership and organizational culture; personal finance is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL3486275W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL17803541W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL20159758W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL19670476W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL8165007W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-30",
+      "query": "personal finance and investing for beginners",
+      "intent": "category",
+      "categories": [
+        "business"
+      ],
+      "notes": "Personal finance/investing introductions; marketing laws are off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL19747351W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL3928758W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL8982032W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL8165007W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL15043953W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-31",
+      "query": "economic inequality, capitalism, and critiques of market economies",
+      "intent": "category",
+      "categories": [
+        "economics"
+      ],
+      "notes": "Critiques of capitalism/inequality; investing guide is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL20667486W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL16178746W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL628450W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL19732374W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL3928758W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-32",
+      "query": "global development, poverty, and globalization",
+      "intent": "category",
+      "categories": [
+        "economics"
+      ],
+      "notes": "Development economics and poverty; accounting textbook is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL15743097W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL16568759W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL116534W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL13758524W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL3271653W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-33",
+      "query": "the history of money, finance, and economic crises",
+      "intent": "category",
+      "categories": [
+        "economics"
+      ],
+      "notes": "Financial/economic history and crises; design psychology is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL792952W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL15118378W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL35914W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL8254841W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1879162W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-34",
+      "query": "memoirs of overcoming poverty, trauma, and difficult childhoods",
+      "intent": "category",
+      "categories": [
+        "biography"
+      ],
+      "notes": "Poverty/trauma memoirs; tech biography is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL18139176W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL46760W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL80021W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL66946W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL16085155W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-35",
+      "query": "biographies of scientists, inventors, and technological visionaries",
+      "intent": "category",
+      "categories": [
+        "biography"
+      ],
+      "notes": "Biographies of scientists/inventors; trauma memoir is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL4288870W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL16085155W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL17802920W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL61215W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL46760W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-36",
+      "query": "memoirs about illness, grief, and mortality",
+      "intent": "category",
+      "categories": [
+        "biography"
+      ],
+      "notes": "Illness/grief memoirs; startup founder biography is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL22448002W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL16592499W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL19791590W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL20020049W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL17184556W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-37",
+      "query": "building better habits, focus, and personal productivity",
+      "intent": "category",
+      "categories": [
+        "self-improvement"
+      ],
+      "notes": "Habit/productivity methods; law of attraction is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL17930368W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL2392324W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL19751640W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL4439701W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL15839737W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-38",
+      "query": "mindfulness, happiness, and inner peace",
+      "intent": "category",
+      "categories": [
+        "self-improvement"
+      ],
+      "notes": "Mindfulness/happiness; productivity guide is a near-miss.",
+      "judgments": [
+        {
+          "workId": "ol-OL15845722W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL15840192W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL27203W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL5727685W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL2392324W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-39",
+      "query": "creativity, courage, and personal growth",
+      "intent": "category",
+      "categories": [
+        "self-improvement"
+      ],
+      "notes": "Creativity and growth; addiction-specific quit guide is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL7818210W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL37615545W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL14856306W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL675408W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL7969687W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-40",
+      "query": "literary criticism, close reading, and the craft of writing",
+      "intent": "category",
+      "categories": [
+        "literature"
+      ],
+      "notes": "Criticism and writing craft; fantasy fiction is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL1936303W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL14860157W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL2026379W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL2255454W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL27482W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-41",
+      "query": "world literature and classic epics from ancient and modern cultures",
+      "intent": "category",
+      "categories": [
+        "literature"
+      ],
+      "notes": "World literature/epics; microeconomics is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL891786W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL10702987W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL17812254W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL14908074W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL2637305W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-42",
+      "query": "gothic and supernatural literary classics",
+      "intent": "category",
+      "categories": [
+        "literature"
+      ],
+      "notes": "Gothic/supernatural classics; social psychology is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL85892W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL24156W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL77826W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL2895536W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1589959W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-43",
+      "query": "Romantic and Victorian poetry about nature and imagination",
+      "intent": "category",
+      "categories": [
+        "poetry"
+      ],
+      "notes": "Romantic/Victorian poetry; contemporary confessional collection is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL26386W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL575443W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL26384W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1198483W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL17606111W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-44",
+      "query": "modern and confessional poetry about love, identity, and trauma",
+      "intent": "category",
+      "categories": [
+        "poetry"
+      ],
+      "notes": "Modern/confessional poetry; older epic is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL1865549W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL19720501W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL20027324W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL5732639W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL531767W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-45",
+      "query": "children's poetry and humorous verse for young readers",
+      "intent": "category",
+      "categories": [
+        "poetry"
+      ],
+      "notes": "Children's/humorous poetry; adult devotional poetry is off-topic.",
+      "judgments": [
+        {
+          "workId": "ol-OL3368235W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL3368239W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL24165W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1142289W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL19720501W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-46",
+      "query": "artificial intelligence and the future of humanity",
+      "intent": "cross-category",
+      "categories": [
+        "technology",
+        "philosophy",
+        "science"
+      ],
+      "notes": "AI futures/safety across technology, philosophy, and science.",
+      "judgments": [
+        {
+          "workId": "ol-OL17319280W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL19717530W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL1958850W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL20889986W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL24348156W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-47",
+      "query": "behavioral economics and the psychology of irrational decisions",
+      "intent": "cross-category",
+      "categories": [
+        "economics",
+        "psychology",
+        "business"
+      ],
+      "notes": "Behavioral economics across economics, psychology, and business.",
+      "judgments": [
+        {
+          "workId": "ol-OL9302660W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL17940527W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL14909866W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL8061775W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL15118378W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-48",
+      "query": "political philosophy about justice, liberty, and the limits of the state",
+      "intent": "cross-category",
+      "categories": [
+        "philosophy",
+        "history",
+        "economics"
+      ],
+      "notes": "Political philosophy across philosophy, history, and economics.",
+      "judgments": [
+        {
+          "workId": "ol-OL30310W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL1984583W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL1068100W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1165001W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1133702W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-49",
+      "query": "ecology, biodiversity, and environmental change",
+      "intent": "cross-category",
+      "categories": [
+        "science",
+        "history",
+        "fiction"
+      ],
+      "notes": "Ecology and environmental science; medical history is a near-miss.",
+      "judgments": [
+        {
+          "workId": "ol-OL2699033W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL261056W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL17711762W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1884868W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL15540668W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-50",
+      "query": "the cultural and social history of everyday technology and inventions",
+      "intent": "cross-category",
+      "categories": [
+        "history",
+        "technology"
+      ],
+      "notes": "History of everyday technology and invention across history/technology.",
+      "judgments": [
+        {
+          "workId": "ol-OL1906743W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL16671669W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL2668651W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL20662666W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL17340134W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-51",
+      "query": "postcolonial and feminist voices on identity, empire, and gender",
+      "intent": "cross-category",
+      "categories": [
+        "literature",
+        "history",
+        "biography"
+      ],
+      "notes": "Postcolonial/feminist literature and history.",
+      "judgments": [
+        {
+          "workId": "ol-OL891786W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL39379W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL1926995W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1155988W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1084219W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-52",
+      "query": "memoirs and accounts of mental illness and neurodivergence",
+      "intent": "cross-category",
+      "categories": [
+        "psychology",
+        "biography",
+        "self-improvement"
+      ],
+      "notes": "Mental health and neurodivergence accounts across psychology/biography.",
+      "judgments": [
+        {
+          "workId": "ol-OL3954921W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL16599694W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL3254539W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL20008082W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL20159758W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-53",
+      "query": "scientific revolutions and the history of scientific ideas",
+      "intent": "cross-category",
+      "categories": [
+        "science",
+        "philosophy",
+        "history"
+      ],
+      "notes": "History/philosophy of science across science, philosophy, and history.",
+      "judgments": [
+        {
+          "workId": "ol-OL3259254W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL4803881W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL1631406W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL17323380W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1847363W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-54",
+      "query": "creativity, design, and innovation in organizations",
+      "intent": "cross-category",
+      "categories": [
+        "business",
+        "self-improvement",
+        "technology"
+      ],
+      "notes": "Creativity/design/innovation across business, self-improvement, and technology.",
+      "judgments": [
+        {
+          "workId": "ol-OL17078912W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL1999873W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL16798753W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL17353358W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1165001W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-55",
+      "query": "women, gender, and society",
+      "intent": "cross-category",
+      "categories": [
+        "philosophy",
+        "history",
+        "psychology"
+      ],
+      "notes": "Feminist/gender studies across philosophy, history, and psychology.",
+      "judgments": [
+        {
+          "workId": "ol-OL39379W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL98942W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL31119W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL5826486W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL76827W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-56",
+      "query": "a psychological thriller like The Silent Patient with unreliable narrators and domestic secrets",
+      "intent": "missing-book-alternative",
+      "categories": [
+        "mystery",
+        "fiction"
+      ],
+      "missingTitle": "The Silent Patient",
+      "notes": "Absent title scenario; grade catalog alternatives to a domestic psychological thriller.",
+      "judgments": [
+        {
+          "workId": "ol-OL27729743W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL26121595W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL34224558W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL24315820W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL471932W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-57",
+      "query": "a locked-room murder mystery on a train, like Murder on the Orient Express",
+      "intent": "missing-book-alternative",
+      "categories": [
+        "mystery"
+      ],
+      "missingTitle": "Murder on the Orient Express",
+      "notes": "Absent title scenario; grade travel/locked-room classic mystery alternatives.",
+      "judgments": [
+        {
+          "workId": "ol-OL471724W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL471603W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL471509W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL471664W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL15400581W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-58",
+      "query": "an epic fantasy quest like The Fellowship of the Ring across a richly built world",
+      "intent": "missing-book-alternative",
+      "categories": [
+        "fantasy"
+      ],
+      "missingTitle": "The Fellowship of the Ring",
+      "notes": "Absent title scenario; grade epic fantasy alternatives.",
+      "judgments": [
+        {
+          "workId": "ol-OL27482W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL7924103W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL5683445W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL7924143W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL27729743W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-59",
+      "query": "a science-fiction survival story like Project Hail Mary about a lone scientist in space",
+      "intent": "missing-book-alternative",
+      "categories": [
+        "fiction",
+        "science"
+      ],
+      "missingTitle": "Project Hail Mary",
+      "notes": "Absent title scenario; grade catalog science-fiction alternatives.",
+      "judgments": [
+        {
+          "workId": "ol-OL46398W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL15331302W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL38501W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1975715W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL27729743W",
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "id": "discovery-60",
+      "query": "a practical guide like Deep Work about focus and managing attention in a distracted world",
+      "intent": "missing-book-alternative",
+      "categories": [
+        "self-improvement",
+        "psychology",
+        "business"
+      ],
+      "missingTitle": "Deep Work",
+      "notes": "Absent title scenario; grade focus/attention alternatives.",
+      "judgments": [
+        {
+          "workId": "ol-OL25453949W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL20053533W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL22355777W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL19751640W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL8165007W",
+          "grade": 0
+        }
+      ]
+    }
+  ],
+  "exactLookups": [
+    {
+      "id": "exact-title-01",
+      "kind": "title",
+      "query": "The Hobbit",
+      "variant": "plain",
+      "expectedWorkId": "ol-OL27482W"
+    },
+    {
+      "id": "exact-title-02",
+      "kind": "title",
+      "query": "the selfish gene",
+      "variant": "case",
+      "expectedWorkId": "ol-OL1966488W"
+    },
+    {
+      "id": "exact-title-03",
+      "kind": "title",
+      "query": "Godel's proof",
+      "variant": "diacritics",
+      "expectedWorkId": "ol-OL5567662W"
+    },
+    {
+      "id": "exact-title-04",
+      "kind": "title",
+      "query": "The Murder of Roger Ackroyd!",
+      "variant": "punctuation",
+      "expectedWorkId": "ol-OL471932W"
+    },
+    {
+      "id": "exact-title-05",
+      "kind": "title",
+      "query": "  The   Housemaid  ",
+      "variant": "whitespace",
+      "expectedWorkId": "ol-OL27729743W"
+    },
+    {
+      "id": "exact-title-06",
+      "kind": "title",
+      "query": "a people's history of the united states",
+      "variant": "case-punctuation",
+      "expectedWorkId": "ol-OL50283W"
+    },
+    {
+      "id": "exact-isbn-01",
+      "kind": "isbn",
+      "query": "061815082X",
+      "isbnForm": "isbn10",
+      "expectedWorkId": "ol-OL27482W"
+    },
+    {
+      "id": "exact-isbn-02",
+      "kind": "isbn",
+      "query": "9780618150823",
+      "isbnForm": "isbn13",
+      "expectedWorkId": "ol-OL27482W"
+    },
+    {
+      "id": "exact-isbn-03",
+      "kind": "isbn",
+      "query": "0-06-207356-7",
+      "isbnForm": "isbn10",
+      "expectedWorkId": "ol-OL471932W"
+    },
+    {
+      "id": "exact-isbn-04",
+      "kind": "isbn",
+      "query": "978-0-06-207356-3",
+      "isbnForm": "isbn13",
+      "expectedWorkId": "ol-OL471932W"
+    },
+    {
+      "id": "exact-isbn-05",
+      "kind": "isbn",
+      "query": "0449448290",
+      "isbnForm": "isbn10",
+      "expectedWorkId": "ol-OL675783W"
+    },
+    {
+      "id": "exact-isbn-06",
+      "kind": "isbn",
+      "query": "9780449448298",
+      "isbnForm": "isbn13",
+      "expectedWorkId": "ol-OL675783W"
+    },
+    {
+      "id": "exact-isbn-07",
+      "kind": "isbn",
+      "query": "184407725X",
+      "isbnForm": "isbn10",
+      "expectedWorkId": "ol-OL3737036W"
+    },
+    {
+      "id": "exact-isbn-08",
+      "kind": "isbn",
+      "query": "9781844077250",
+      "isbnForm": "isbn13",
+      "expectedWorkId": "ol-OL3737036W"
+    },
+    {
+      "id": "exact-isbn-09",
+      "kind": "isbn",
+      "query": "9780756405892",
+      "isbnForm": "isbn13",
+      "expectedWorkId": "ol-OL8479867W"
+    },
+    {
+      "id": "exact-author-01",
+      "kind": "author",
+      "query": "Agatha Christie",
+      "expectedAuthor": "Agatha Christie",
+      "expectedWorkIds": [
+        "ol-OL471932W",
+        "ol-OL471724W",
+        "ol-OL471895W",
+        "ol-OL471509W",
+        "ol-OL471610W"
+      ]
+    },
+    {
+      "id": "exact-author-02",
+      "kind": "author",
+      "query": "J.R.R. Tolkien",
+      "expectedAuthor": "J.R.R. Tolkien",
+      "expectedWorkIds": [
+        "ol-OL27482W",
+        "ol-OL27479W",
+        "ol-OL27495W",
+        "ol-OL27466W",
+        "ol-OL27506W"
+      ]
+    },
+    {
+      "id": "exact-author-03",
+      "kind": "author",
+      "query": "Walter Isaacson",
+      "expectedAuthor": "Walter Isaacson",
+      "expectedWorkIds": [
+        "ol-OL16085155W",
+        "ol-OL17074268W",
+        "ol-OL17802920W",
+        "ol-OL4288868W",
+        "ol-OL4288870W"
+      ]
+    },
+    {
+      "id": "exact-author-04",
+      "kind": "author",
+      "query": "Freida McFadden",
+      "expectedAuthor": "Freida McFadden",
+      "expectedWorkIds": [
+        "ol-OL27729743W",
+        "ol-OL26121595W",
+        "ol-OL34224558W",
+        "ol-OL28954802W",
+        "ol-OL31191485W"
+      ]
+    },
+    {
+      "id": "exact-author-05",
+      "kind": "author",
+      "query": "Arthur Conan Doyle",
+      "expectedAuthor": "Arthur Conan Doyle",
+      "expectedWorkIds": [
+        "ol-OL262421W",
+        "ol-OL262454W",
+        "ol-OL262460W",
+        "ol-OL262477W",
+        "ol-OL262505W"
+      ]
+    }
+  ],
+  "similarSeeds": [
+    {
+      "id": "similar-01",
+      "sourceWorkId": "ol-OL27482W",
+      "notes": "Tolkien and adjacent epic fantasy.",
+      "neighbors": [
+        {
+          "workId": "ol-OL27479W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL27495W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL27466W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL7924103W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL5683445W",
+          "grade": 1
+        }
+      ]
+    },
+    {
+      "id": "similar-02",
+      "sourceWorkId": "ol-OL8479867W",
+      "notes": "Epic fantasy with magic and a legendary hero.",
+      "neighbors": [
+        {
+          "workId": "ol-OL8479869W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL7924103W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL5683445W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL7924143W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL27482W",
+          "grade": 1
+        }
+      ]
+    },
+    {
+      "id": "similar-03",
+      "sourceWorkId": "ol-OL471932W",
+      "notes": "Classic Golden Age detective fiction.",
+      "neighbors": [
+        {
+          "workId": "ol-OL471724W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL471895W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL471509W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL471666W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL262454W",
+          "grade": 1
+        }
+      ]
+    },
+    {
+      "id": "similar-04",
+      "sourceWorkId": "ol-OL27729743W",
+      "notes": "Domestic and psychological suspense.",
+      "neighbors": [
+        {
+          "workId": "ol-OL26121595W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL34224558W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL28954802W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL31191485W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL24315820W",
+          "grade": 1
+        }
+      ]
+    },
+    {
+      "id": "similar-05",
+      "sourceWorkId": "ol-OL1966488W",
+      "notes": "Evolution and popular evolutionary biology.",
+      "neighbors": [
+        {
+          "workId": "ol-OL1966501W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL515361W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL8036314W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL7998479W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL276556W",
+          "grade": 2
+        }
+      ]
+    },
+    {
+      "id": "similar-06",
+      "sourceWorkId": "ol-OL1892617W",
+      "notes": "Popular cosmology and physics.",
+      "neighbors": [
+        {
+          "workId": "ol-OL15829966W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL2950948W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL46384W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL514626W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1892616W",
+          "grade": 1
+        }
+      ]
+    },
+    {
+      "id": "similar-07",
+      "sourceWorkId": "ol-OL2699033W",
+      "notes": "Ecology, biodiversity, and natural history.",
+      "neighbors": [
+        {
+          "workId": "ol-OL261056W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL17711762W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL1884868W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL21162893W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL21667536W",
+          "grade": 1
+        }
+      ]
+    },
+    {
+      "id": "similar-08",
+      "sourceWorkId": "ol-OL38501W",
+      "notes": "Speculative science fiction and cyberpunk.",
+      "neighbors": [
+        {
+          "workId": "ol-OL46398W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL15331302W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL19341943W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL20073906W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL27172785W",
+          "grade": 1
+        }
+      ]
+    },
+    {
+      "id": "similar-09",
+      "sourceWorkId": "ol-OL17962180W",
+      "notes": "Decision-making and behavioral economics.",
+      "neighbors": [
+        {
+          "workId": "ol-OL9302660W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL17940527W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL19670523W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL17940461W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL14909866W",
+          "grade": 1
+        }
+      ]
+    },
+    {
+      "id": "similar-10",
+      "sourceWorkId": "ol-OL24348156W",
+      "notes": "Stoic and practical ancient philosophy.",
+      "neighbors": [
+        {
+          "workId": "ol-OL17756868W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL20046443W",
+          "grade": 2
+        },
+        {
+          "workId": "ol-OL8273964W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL4301674W",
+          "grade": 1
+        },
+        {
+          "workId": "ol-OL266158W",
+          "grade": 1
+        }
+      ]
+    }
+  ]
+}
