@@ -4,6 +4,8 @@ import {
   ApiError,
   buildClearFiltersHref,
   buildSearchApiQuery,
+  buildSearchHrefWithUpdates,
+  countActiveFilters,
   formatApiError,
   getCategories,
   getPopularBooks,
@@ -154,6 +156,57 @@ describe("buildClearFiltersHref", () => {
 
     expect(href).toBe("/search?q=memory&mode=semantic")
     expect(buildClearFiltersHref({ category: "poetry" })).toBe("/search")
+  })
+})
+
+describe("buildSearchHrefWithUpdates", () => {
+  it("applies updates, supports arrays, and resets the page by default", () => {
+    const href = buildSearchHrefWithUpdates(
+      new URLSearchParams("q=memory&mode=semantic&page=3&category=poetry"),
+      {
+        category: ["science", "technology"],
+        yearFrom: "1990",
+        author: null,
+      },
+      { resetPage: true }
+    )
+
+    const params = new URLSearchParams(href.split("?")[1])
+    expect(href.startsWith("/search?")).toBe(true)
+    expect(params.get("q")).toBe("memory")
+    expect(params.get("mode")).toBe("semantic")
+    expect(params.getAll("category")).toEqual(["science", "technology"])
+    expect(params.get("yearFrom")).toBe("1990")
+    expect(params.has("author")).toBe(false)
+    expect(params.has("page")).toBe(false)
+  })
+
+  it("preserves the page unless resetPage is requested", () => {
+    const href = buildSearchHrefWithUpdates(
+      new URLSearchParams("q=memory&mode=lexical&page=2&category=poetry"),
+      { page: "3" }
+    )
+
+    const params = new URLSearchParams(href.split("?")[1])
+    expect(params.get("page")).toBe("3")
+    expect(params.get("q")).toBe("memory")
+    expect(params.get("mode")).toBe("lexical")
+    expect(params.get("category")).toBe("poetry")
+  })
+})
+
+describe("countActiveFilters", () => {
+  it("counts selected categories and each scalar filter", () => {
+    expect(countActiveFilters({})).toBe(0)
+    expect(
+      countActiveFilters({
+        category: ["poetry", "fiction"],
+        author: "Ada",
+        minRating: 4,
+        maxRating: 5,
+      })
+    ).toBe(5)
+    expect(countActiveFilters({ yearFrom: 1990, yearTo: 2000 })).toBe(2)
   })
 })
 

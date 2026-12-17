@@ -567,13 +567,13 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 **Description:** Add the search mode selector (Auto / Keyword / Meaning), desktop filter sidebar (category, author, year, rating), accessible mobile filter drawer, clear-filters controls, and pagination controls that preserve query state.
 
 **Acceptance criteria:**
-- [ ] Changes update the URL (and reset page to 1 where appropriate); pagination preserves q/mode/filters; filters match API parameter names.
-- [ ] Mobile drawer traps focus, closes on Escape/overlay, returns focus to trigger, and is keyboard operable.
-- [ ] Controls have labels, visible focus, and do not rely on color alone.
+- [x] Changes update the URL (and reset page to 1 where appropriate); pagination preserves q/mode/filters; filters match API parameter names.
+- [x] Mobile drawer traps focus, closes on Escape/overlay, returns focus to trigger, and is keyboard operable.
+- [x] Controls have labels, visible focus, and do not rely on color alone.
 
 **Verification:**
-- [ ] Run: `bun run build` and `bun run typecheck`.
-- [ ] Browser checks at 320/768/1024 px; keyboard-only filter change and drawer operation.
+- [x] Run: `bun run build` and `bun run typecheck`.
+- [x] Browser checks at 320/768/1024 px; keyboard-only filter change and drawer operation.
 
 **Dependencies:** Task 25  
 **Files likely touched:** `apps/web/components/search-filters.tsx`, `apps/web/components/mobile-filter-drawer.tsx`, `apps/web/components/search-mode-select.tsx`, `apps/web/components/pagination.tsx`  
@@ -583,8 +583,8 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 
 ## Checkpoint J: After Tasks 24–26
 
-- [ ] Search flow works end-to-end: home → `/search` → filters/mode → pagination → shareable URL.
-- [ ] Loading, empty, error, exact, missing, and filtered-out states render correctly.
+- [x] Search flow works end-to-end: home → `/search` → filters/mode → pagination → shareable URL.
+- [x] Loading, empty, error, exact, missing, and filtered-out states render correctly.
 
 ---
 

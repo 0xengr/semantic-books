@@ -5,6 +5,7 @@ import {
   SearchResponseSchema,
   type CategoriesResponse,
   type PopularBooksResponse,
+  type SearchFilters,
   type SearchResponse,
 } from "@semantic-books/schemas"
 
@@ -197,6 +198,60 @@ export function buildClearFiltersHref(params: SearchQueryParams): string {
   }
   const queryString = query.toString()
   return queryString === "" ? "/search" : `/search?${queryString}`
+}
+
+export type SearchParamsLike = URLSearchParams | { toString(): string }
+
+export type SearchParamUpdates = Record<
+  string,
+  string | string[] | null | undefined
+>
+
+export function buildSearchHrefWithUpdates(
+  params: SearchParamsLike,
+  updates: SearchParamUpdates,
+  options: { resetPage?: boolean } = {}
+): string {
+  const search = new URLSearchParams(params.toString())
+
+  for (const [key, value] of Object.entries(updates)) {
+    search.delete(key)
+    if (value === null || value === undefined) {
+      continue
+    }
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const trimmed = item.trim()
+        if (trimmed !== "") {
+          search.append(key, trimmed)
+        }
+      }
+    } else {
+      const trimmed = value.trim()
+      if (trimmed !== "") {
+        search.set(key, trimmed)
+      }
+    }
+  }
+
+  if (options.resetPage === true && !("page" in updates)) {
+    search.delete("page")
+  }
+
+  const queryString = search.toString()
+  return queryString === "" ? "/search" : `/search?${queryString}`
+}
+
+export function countActiveFilters(filters: SearchFilters): number {
+  const categories = filters.category?.length ?? 0
+  return (
+    categories +
+    (filters.author !== undefined ? 1 : 0) +
+    (filters.yearFrom !== undefined ? 1 : 0) +
+    (filters.yearTo !== undefined ? 1 : 0) +
+    (filters.minRating !== undefined ? 1 : 0) +
+    (filters.maxRating !== undefined ? 1 : 0)
+  )
 }
 
 export function formatApiError(error: ApiError): string {

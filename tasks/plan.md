@@ -94,7 +94,7 @@ Data/evaluation work can begin once the snapshot exists; frontend can begin once
 - [x] **Task 21:** Study visual references and write the UI design contract
 - [x] **Task 22:** Implement editorial design tokens, typography, and app shell
 - [x] **Task 23:** Build shared book card, cover fallback, similarity indicator, and page state components
-- [ ] **Checkpoint I (Tasks 21–23):** Design contract reviewed; shell and components build and pass accessibility/responsive spot checks
+- [x] **Checkpoint I (Tasks 21–23):** Design contract reviewed; shell and components build and pass accessibility/responsive spot checks
 
 - [x] **Task 24:** Build search-first home page with examples, categories, and popular books
 - [x] **Task 25:** Build URL-driven search results page with exact/missing notices and states
