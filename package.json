@@ -10,6 +10,7 @@
     "start": "bun run --filter './apps/web' start",
     "ingest": "bun packages/ingestion/src/cli.ts",
     "embed": "bun scripts/embed.ts",
+    "verify:embeddings": "bun scripts/verify-embeddings.ts",
     "validate:snapshot": "bun scripts/validate-snapshot.ts",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx}\"",

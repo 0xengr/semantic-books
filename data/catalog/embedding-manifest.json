@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "snapshotPath": "data/catalog/books.json",
+  "counts": {
+    "works": 2000,
+    "storedRows": 2000,
+    "embeddedWorks": 2000
+  },
+  "modelId": "qwen3-embedding-8b",
+  "dimensions": 4096,
+  "documentTemplateVersion": "doc-v1",
+  "queryTemplateVersion": "query-v1",
+  "checksums": {
+    "algorithm": "sha256",
+    "booksJsonSha256": "0317f54d5c7eaf207bda70fd55406e657441805c2c1a5c1bee4d7d79f6e49f55",
+    "embeddingInputHashesSha256": "65f13d46695abe9ccc409ff66376e273a135f5614f87af032fbbfb2d3c8c35b6"
+  }
+}
