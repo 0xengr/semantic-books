@@ -4,6 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CachedHttpClient, HttpError, type FetchLike } from "./http-cache";
 import {
+  DEFAULT_GOOGLE_BOOKS_FIELDS,
+  GoogleBooksClient,
+} from "./google-books";
+import {
   DEFAULT_OPEN_LIBRARY_SEARCH_FIELDS,
   OpenLibraryClient,
 } from "./open-library";
@@ -397,6 +401,184 @@ describe("OpenLibraryClient", () => {
         },
       });
       expect(fetchCalls).toBe(0);
+    } finally {
+      await rm(cacheDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("GoogleBooksClient", () => {
+  test("looks up a volume by normalized ISBN with field selection", async () => {
+    const cacheDir = await createTempCacheDir();
+    try {
+      const requestedUrls: URL[] = [];
+      const fields =
+        "totalItems,items(id,volumeInfo(title,description,categories,publisher,averageRating,ratingsCount))";
+      const fetchImpl: FetchLike = async (input) => {
+        requestedUrls.push(new URL(input));
+        return jsonResponse({
+          totalItems: 1,
+          items: [
+            {
+              id: "volume-1",
+              volumeInfo: {
+                title: "A Book",
+                description: "A description",
+                categories: ["Science"],
+                averageRating: 4.5,
+                ratingsCount: 12,
+              },
+            },
+          ],
+        });
+      };
+      const client = new GoogleBooksClient({
+        cacheDir,
+        fetchImpl,
+        minIntervalMs: 0,
+      });
+
+      const response = await client.lookupByIsbn("978-0-13-110362-7", {
+        fields,
+        maxResults: 3,
+      });
+
+      expect(response.items?.[0]?.id).toBe("volume-1");
+      expect(requestedUrls).toHaveLength(1);
+      const url = requestedUrls[0]!;
+      expect(url.origin).toBe("https://www.googleapis.com");
+      expect(url.pathname).toBe("/books/v1/volumes");
+      expect(url.searchParams.get("q")).toBe("isbn:9780131103627");
+      expect(url.searchParams.get("fields")).toBe(fields);
+      expect(url.searchParams.get("maxResults")).toBe("3");
+    } finally {
+      await rm(cacheDir, { recursive: true, force: true });
+    }
+  });
+
+  test("looks up a volume by title and author with default field selection and caches it", async () => {
+    const cacheDir = await createTempCacheDir();
+    try {
+      const requestedUrls: URL[] = [];
+      const fetchImpl: FetchLike = async (input) => {
+        requestedUrls.push(new URL(input));
+        return jsonResponse({ totalItems: 0, items: [] });
+      };
+      const client = new GoogleBooksClient({
+        cacheDir,
+        fetchImpl,
+        minIntervalMs: 0,
+      });
+
+      await client.lookupByTitleAuthor("The Pragmatic Programmer", "Andrew Hunt");
+      await client.lookupByTitleAuthor("The Pragmatic Programmer", "Andrew Hunt");
+
+      expect(requestedUrls).toHaveLength(1);
+      const url = requestedUrls[0]!;
+      expect(url.searchParams.get("q")).toBe(
+        'intitle:"The Pragmatic Programmer" inauthor:"Andrew Hunt"'
+      );
+      expect(url.searchParams.get("fields")).toBe(DEFAULT_GOOGLE_BOOKS_FIELDS);
+      expect(url.searchParams.get("maxResults")).toBe("5");
+      const fields = url.searchParams.get("fields") ?? "";
+      expect(fields).toContain("volumeInfo(");
+      expect(fields).toContain("description");
+      expect(fields).toContain("categories");
+      expect(fields).toContain("averageRating");
+      expect(fields).toContain("ratingsCount");
+    } finally {
+      await rm(cacheDir, { recursive: true, force: true });
+    }
+  });
+
+  test("rejects blank lookup inputs before making a request", async () => {
+    const cacheDir = await createTempCacheDir();
+    try {
+      let fetchCalls = 0;
+      const fetchImpl: FetchLike = async () => {
+        fetchCalls += 1;
+        return jsonResponse({ totalItems: 0, items: [] });
+      };
+      const client = new GoogleBooksClient({
+        cacheDir,
+        fetchImpl,
+        minIntervalMs: 0,
+      });
+
+      await expect(client.lookupByIsbn("  ")).rejects.toThrow(/ISBN/i);
+      await expect(
+        client.lookupByTitleAuthor("", "Andrew Hunt")
+      ).rejects.toThrow(/title/i);
+      await expect(client.lookupByTitleAuthor("A Title", " ")).rejects.toThrow(
+        /author/i
+      );
+      expect(fetchCalls).toBe(0);
+    } finally {
+      await rm(cacheDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("Source client API boundaries", () => {
+  test("only requests documented JSON API endpoints and never HTML pages", async () => {
+    const cacheDir = await createTempCacheDir();
+    try {
+      const requestedUrls: URL[] = [];
+      const fetchImpl: FetchLike = async (input) => {
+        const url = new URL(input);
+        requestedUrls.push(url);
+        if (url.hostname === "www.googleapis.com") {
+          return jsonResponse({ totalItems: 0, items: [] });
+        }
+        if (url.pathname === "/search.json") {
+          return jsonResponse({ numFound: 0, start: 0, docs: [] });
+        }
+        if (url.pathname.endsWith("/editions.json")) {
+          return jsonResponse({ size: 0, entries: [] });
+        }
+        if (/^\/books\/OL\d+M\.json$/.test(url.pathname)) {
+          return jsonResponse({ key: "/books/OL1M" });
+        }
+        if (/^\/works\/OL\d+W\.json$/.test(url.pathname)) {
+          return jsonResponse({ key: "/works/OL1W" });
+        }
+        throw new Error(`Unexpected endpoint: ${url.toString()}`);
+      };
+      const openLibrary = new OpenLibraryClient({
+        cacheDir,
+        fetchImpl,
+        minIntervalMs: 0,
+      });
+      const googleBooks = new GoogleBooksClient({
+        cacheDir,
+        fetchImpl,
+        minIntervalMs: 0,
+      });
+
+      await openLibrary.searchWorks({ subject: "Fantasy" });
+      await openLibrary.searchWorks({ q: "dune" });
+      await openLibrary.getWork("OL1W");
+      await openLibrary.getEdition("OL1M");
+      await openLibrary.getWorkEditions("OL1W");
+      openLibrary.getCoverMetadata({ coverId: 42 });
+      await googleBooks.lookupByIsbn("9780131103627");
+      await googleBooks.lookupByTitleAuthor("Dune", "Frank Herbert");
+
+      expect(requestedUrls.length).toBe(7);
+      for (const url of requestedUrls) {
+        expect(url.protocol).toBe("https:");
+        expect(url.pathname.toLowerCase()).not.toContain(".html");
+        const isOpenLibraryApi =
+          url.hostname === "openlibrary.org" &&
+          (url.pathname === "/search.json" ||
+            /^\/works\/OL\d+W\.json$/.test(url.pathname) ||
+            /^\/works\/OL\d+W\/editions\.json$/.test(url.pathname) ||
+            /^\/books\/OL\d+M\.json$/.test(url.pathname));
+        const isGoogleBooksApi =
+          url.hostname === "www.googleapis.com" &&
+          url.pathname === "/books/v1/volumes";
+        expect(isOpenLibraryApi || isGoogleBooksApi).toBe(true);
+      }
     } finally {
       await rm(cacheDir, { recursive: true, force: true });
     }
