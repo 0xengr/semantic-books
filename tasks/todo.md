@@ -593,13 +593,13 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 **Description:** Implement `/books/[id]` with full metadata, cover, categories/subjects, ratings when present, source/external link/attribution, editions, similar books with similarity labels, plus loading and not-found states.
 
 **Acceptance criteria:**
-- [ ] All required metadata and optional fields render conditionally; provenance/external source and license/attribution are shown.
-- [ ] Similar books show covers, titles, authors, scores, explanatory label, and link to details.
-- [ ] Unknown ID renders 404 page; loading and error states are present; mobile layout remains usable.
+- [x] All required metadata and optional fields render conditionally; provenance/external source and license/attribution are shown.
+- [x] Similar books show covers, titles, authors, scores, explanatory label, and link to details.
+- [x] Unknown ID renders 404 page; loading and error states are present; mobile layout remains usable.
 
 **Verification:**
-- [ ] Run: `bun run build`.
-- [ ] Browser checks: existing work, work with missing rating/cover, similar navigation, unknown ID at 320/1440 px.
+- [x] Run: `bun run build`.
+- [x] Browser checks: existing work, work with missing rating/cover, similar navigation, unknown ID at 320/1440 px.
 
 **Dependencies:** Tasks 23, 20  
 **Files likely touched:** `apps/web/app/books/[id]/page.tsx`, `apps/web/app/books/[id]/loading.tsx`, `apps/web/app/books/[id]/not-found.tsx`, `apps/web/components/similar-books.tsx`, `apps/web/components/editions-list.tsx`  

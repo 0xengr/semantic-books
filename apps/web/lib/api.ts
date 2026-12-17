@@ -1,12 +1,16 @@
 import {
+  BookDetailResponseSchema,
   CategoriesResponseSchema,
   ErrorEnvelopeSchema,
   PopularBooksResponseSchema,
   SearchResponseSchema,
+  SimilarBooksResponseSchema,
+  type BookDetailResponse,
   type CategoriesResponse,
   type PopularBooksResponse,
   type SearchFilters,
   type SearchResponse,
+  type SimilarBooksResponse,
 } from "@semantic-books/schemas"
 
 type Schema<T> = {
@@ -302,6 +306,33 @@ export function searchBooks(
   return requestJson(
     `/api/books/search${queryString === "" ? "" : `?${queryString}`}`,
     SearchResponseSchema,
+    options
+  )
+}
+
+export function getBookDetail(
+  id: string,
+  options: ApiRequestOptions = {}
+): Promise<BookDetailResponse> {
+  return requestJson(
+    `/api/books/${encodeURIComponent(id)}`,
+    BookDetailResponseSchema,
+    options
+  )
+}
+
+export function getSimilarBooks(
+  id: string,
+  query: string | URLSearchParams = "",
+  options: ApiRequestOptions = {}
+): Promise<SimilarBooksResponse> {
+  const queryString =
+    typeof query === "string"
+      ? query.replace(/^\?/, "")
+      : query.toString()
+  return requestJson(
+    `/api/books/${encodeURIComponent(id)}/similar${queryString === "" ? "" : `?${queryString}`}`,
+    SimilarBooksResponseSchema,
     options
   )
 }

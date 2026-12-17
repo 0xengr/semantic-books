@@ -7,8 +7,10 @@ import {
   buildSearchHrefWithUpdates,
   countActiveFilters,
   formatApiError,
+  getBookDetail,
   getCategories,
   getPopularBooks,
+  getSimilarBooks,
   hasSearchCriteria,
   searchBooks,
 } from "./api"
@@ -207,6 +209,120 @@ describe("countActiveFilters", () => {
       })
     ).toBe(5)
     expect(countActiveFilters({ yearFrom: 1990, yearTo: 2000 })).toBe(2)
+  })
+})
+
+const workResponse = {
+  id: "ol-OL1W",
+  title: "The Unquiet Mind",
+  authors: ["Ada Reader"],
+  description: "A careful look at memory and attention.",
+  categories: ["Psychology"],
+  subjects: ["Memory"],
+  keywords: ["attention"],
+  isbn10: [],
+  isbn13: ["9780000000002"],
+  language: "eng",
+  editions: [],
+  identifiers: { openLibraryWorkId: "OL1W" },
+  provenance: [
+    {
+      source: "open_library",
+      sourceId: "OL1W",
+      fields: ["title", "authors"],
+      attribution: "Open Library",
+    },
+  ],
+  source: "open_library",
+  sourceUrl: "https://openlibrary.org/works/OL1W",
+  attribution: "Open Library",
+  createdAt: "2026-12-17T00:00:00.000Z",
+  updatedAt: "2026-12-17T00:00:00.000Z",
+}
+
+describe("getBookDetail", () => {
+  it("fetches and parses a work by encoded id", async () => {
+    let requestedUrl = ""
+    const fakeFetch = async (input: string | URL | Request) => {
+      requestedUrl = String(input)
+      return new Response(JSON.stringify(workResponse), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })
+    }
+
+    const work = await getBookDetail("ol-OL1W", {
+      baseUrl: "http://api.test",
+      fetchImpl: fakeFetch,
+    })
+
+    expect(requestedUrl).toBe("http://api.test/api/books/ol-OL1W")
+    expect(work.title).toBe("The Unquiet Mind")
+    expect(work.provenance[0]?.source).toBe("open_library")
+  })
+
+  it("maps a 404 response to an ApiError with status 404", async () => {
+    const fakeFetch = async () =>
+      new Response(
+        JSON.stringify({
+          error: { code: "not_found", message: "Book not found" },
+        }),
+        { status: 404, headers: { "content-type": "application/json" } }
+      )
+
+    let caught: unknown
+    try {
+      await getBookDetail("missing", {
+        baseUrl: "http://api.test",
+        fetchImpl: fakeFetch,
+      })
+    } catch (error) {
+      caught = error
+    }
+
+    expect(caught).toBeInstanceOf(ApiError)
+    expect(caught).toMatchObject({ status: 404, code: "not_found" })
+  })
+})
+
+describe("getSimilarBooks", () => {
+  it("requests the similar endpoint with query params and parses scored items", async () => {
+    let requestedUrl = ""
+    const fakeFetch = async (input: string | URL | Request) => {
+      requestedUrl = String(input)
+      return new Response(
+        JSON.stringify({
+          workId: "ol-OL1W",
+          results: [
+            {
+              book: {
+                id: "ol-OL2W",
+                title: "A Neighbor",
+                authors: ["Grace Writer"],
+                description: "Another book.",
+                categories: ["Psychology"],
+              },
+              similarity: 0.84,
+              matchTypes: ["semantic"],
+            },
+          ],
+          pagination: { page: 1, limit: 6, total: 1, hasMore: false },
+          filters: {},
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    }
+
+    const response = await getSimilarBooks("ol-OL1W", "limit=6", {
+      baseUrl: "http://api.test",
+      fetchImpl: fakeFetch,
+    })
+
+    expect(requestedUrl).toBe(
+      "http://api.test/api/books/ol-OL1W/similar?limit=6"
+    )
+    expect(response.results[0]?.book.title).toBe("A Neighbor")
+    expect(response.results[0]?.similarity).toBe(0.84)
   })
 })
 
