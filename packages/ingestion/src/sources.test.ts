@@ -3,6 +3,10 @@ import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CachedHttpClient, HttpError, type FetchLike } from "./http-cache";
+import {
+  DEFAULT_OPEN_LIBRARY_SEARCH_FIELDS,
+  OpenLibraryClient,
+} from "./open-library";
 
 async function createTempCacheDir(): Promise<string> {
   return mkdtemp(join(tmpdir(), "semantic-books-cache-"));
@@ -229,6 +233,170 @@ describe("CachedHttpClient", () => {
       await client.getJson("test", "https://example.test/two");
 
       expect(delays).toEqual([100]);
+    } finally {
+      await rm(cacheDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("OpenLibraryClient", () => {
+  test("searches by subject through the documented Search API and reuses cached responses", async () => {
+    const cacheDir = await createTempCacheDir();
+    try {
+      const requestedUrls: URL[] = [];
+      const fetchImpl: FetchLike = async (input) => {
+        requestedUrls.push(new URL(input));
+        return jsonResponse({
+          numFound: 2,
+          start: 0,
+          docs: [{ key: "/works/OL1W", title: "A Science Book" }],
+        });
+      };
+      const client = new OpenLibraryClient({
+        cacheDir,
+        fetchImpl,
+        minIntervalMs: 0,
+      });
+
+      const first = await client.searchBySubject("Science", {
+        limit: 5,
+        fields: ["key", "title", "subject"],
+      });
+      const second = await client.searchBySubject("Science", {
+        limit: 5,
+        fields: ["key", "title", "subject"],
+      });
+
+      expect(second).toEqual(first);
+      expect(requestedUrls).toHaveLength(1);
+      const url = requestedUrls[0]!;
+      expect(url.origin).toBe("https://openlibrary.org");
+      expect(url.pathname).toBe("/search.json");
+      expect(url.searchParams.get("subject")).toBe("Science");
+      expect(url.searchParams.get("limit")).toBe("5");
+      expect(url.searchParams.get("fields")).toBe("key,title,subject");
+      expect(first.docs[0]?.key).toBe("/works/OL1W");
+    } finally {
+      await rm(cacheDir, { recursive: true, force: true });
+    }
+  });
+
+  test("sends query text and the default field selection to the Search API", async () => {
+    const cacheDir = await createTempCacheDir();
+    try {
+      let requestedUrl: URL | undefined;
+      const fetchImpl: FetchLike = async (input) => {
+        requestedUrl = new URL(input);
+        return jsonResponse({ numFound: 0, start: 0, docs: [] });
+      };
+      const client = new OpenLibraryClient({
+        cacheDir,
+        fetchImpl,
+        minIntervalMs: 0,
+      });
+
+      await client.searchWorks({ q: "dune", limit: 1 });
+
+      expect(requestedUrl?.searchParams.get("q")).toBe("dune");
+      expect(requestedUrl?.searchParams.get("limit")).toBe("1");
+      expect(requestedUrl?.searchParams.get("fields")).toBe(
+        DEFAULT_OPEN_LIBRARY_SEARCH_FIELDS.join(",")
+      );
+      const fields = requestedUrl?.searchParams.get("fields")?.split(",") ?? [];
+      expect(fields).toContain("author_name");
+      expect(fields).toContain("subject");
+      expect(fields).toContain("cover_i");
+    } finally {
+      await rm(cacheDir, { recursive: true, force: true });
+    }
+  });
+
+  test("fetches work detail, edition detail, and work editions from documented JSON endpoints", async () => {
+    const cacheDir = await createTempCacheDir();
+    try {
+      const requestedPaths: string[] = [];
+      const fetchImpl: FetchLike = async (input) => {
+        const url = new URL(input);
+        requestedPaths.push(`${url.pathname}${url.search}`);
+        if (url.pathname === "/works/OL123W.json") {
+          return jsonResponse({
+            key: "/works/OL123W",
+            title: "Work Title",
+            covers: [101],
+            subjects: ["Science"],
+          });
+        }
+        if (url.pathname === "/books/OL456M.json") {
+          return jsonResponse({
+            key: "/books/OL456M",
+            title: "Edition Title",
+            isbn_13: ["9780000000002"],
+            works: [{ key: "/works/OL123W" }],
+          });
+        }
+        if (url.pathname === "/works/OL123W/editions.json") {
+          return jsonResponse({ size: 1, entries: [{ key: "/books/OL456M" }] });
+        }
+        return new Response("not found", { status: 404 });
+      };
+      const client = new OpenLibraryClient({
+        cacheDir,
+        fetchImpl,
+        minIntervalMs: 0,
+      });
+
+      const work = await client.getWork("/works/OL123W");
+      const cachedWork = await client.getWork("OL123W");
+      const edition = await client.getEdition("OL456M");
+      const editions = await client.getWorkEditions("OL123W", { limit: 10 });
+
+      expect(cachedWork).toEqual(work);
+      expect(work.title).toBe("Work Title");
+      expect(edition.title).toBe("Edition Title");
+      expect(editions.entries?.[0]?.key).toBe("/books/OL456M");
+      expect(requestedPaths).toEqual([
+        "/works/OL123W.json",
+        "/books/OL456M.json",
+        "/works/OL123W/editions.json?limit=10",
+      ]);
+    } finally {
+      await rm(cacheDir, { recursive: true, force: true });
+    }
+  });
+
+  test("returns cover metadata URLs from the documented Covers API without network calls", async () => {
+    const cacheDir = await createTempCacheDir();
+    try {
+      let fetchCalls = 0;
+      const fetchImpl: FetchLike = async () => {
+        fetchCalls += 1;
+        throw new Error("cover metadata should not need network access");
+      };
+      const client = new OpenLibraryClient({
+        cacheDir,
+        fetchImpl,
+        minIntervalMs: 0,
+      });
+
+      expect(client.getCoverMetadata({ coverId: 240727 })).toEqual({
+        coverId: 240727,
+        urls: {
+          small: "https://covers.openlibrary.org/b/id/240727-S.jpg",
+          medium: "https://covers.openlibrary.org/b/id/240727-M.jpg",
+          large: "https://covers.openlibrary.org/b/id/240727-L.jpg",
+        },
+      });
+      expect(
+        client.getCoverMetadata({ isbn: "978-0-13-110362-7" })
+      ).toEqual({
+        isbn: "9780131103627",
+        urls: {
+          small: "https://covers.openlibrary.org/b/isbn/9780131103627-S.jpg",
+          medium: "https://covers.openlibrary.org/b/isbn/9780131103627-M.jpg",
+          large: "https://covers.openlibrary.org/b/isbn/9780131103627-L.jpg",
+        },
+      });
+      expect(fetchCalls).toBe(0);
     } finally {
       await rm(cacheDir, { recursive: true, force: true });
     }
