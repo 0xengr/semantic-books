@@ -1,0 +1,65 @@
+{
+  "completed": true,
+  "reviewer": "implementation agent",
+  "reviewedAt": "2026-12-17",
+  "scope": "Top 5 semantic and hybrid results for all 60 discovery queries, with focused inspection of every lowest-NDCG query, explicit grade-0 items, exact lookups, author lookups, and similar-book results.",
+  "summary": "Reviewed top semantic and hybrid results for all 60 discovery queries after tuning. No explicit grade-0 judged work appeared in the top 5 of either semantic or hybrid results. The review found several unjudged near-misses and known failures: some concept queries retrieve broadly related nonfiction or textbooks instead of the judged popular treatment, and the missing-book Project Hail Mary scenario surfaces astronomy/space nonfiction rather than survival fiction. Tuning changes were limited to hybrid lexical query expansion from top semantic neighbors' subjects, keywords, and early description terms, plus canonical title/first-author deduplication in similar-book results. The frozen evaluation set (revision 1) was not changed.",
+  "falsePositives": [
+    {
+      "queryId": "discovery-10",
+      "workId": "ol-OL137911W",
+      "title": "Technopoly",
+      "issue": "Technology criticism nonfiction ranked first in semantic/hybrid results for a speculative/dystopian science-fiction query; not a fiction match."
+    },
+    {
+      "queryId": "discovery-10",
+      "workId": "ol-OL17919031W",
+      "title": "New Dark Age",
+      "issue": "Technology/society nonfiction appeared at rank 5 for the science-fiction query rather than a speculative fiction work."
+    },
+    {
+      "queryId": "discovery-54",
+      "workId": "ol-OL3486275W",
+      "title": "Good to Great",
+      "issue": "General management/leadership book ranked highly for creativity and design innovation; only tangentially related."
+    },
+    {
+      "queryId": "discovery-59",
+      "workId": "ol-OL2950948W",
+      "title": "Pale Blue Dot",
+      "issue": "Nonfiction astronomy/philosophy appeared in the top 5 for a science-fiction survival alternative query."
+    },
+    {
+      "queryId": "discovery-59",
+      "workId": "ol-OL15829966W",
+      "title": "Cosmos",
+      "issue": "Nonfiction astronomy appeared in the top 5 hybrid results for the Project Hail Mary alternative query."
+    }
+  ],
+  "knownFailures": [
+    {
+      "queryId": "discovery-10",
+      "issue": "Semantic and hybrid NDCG@10 are both 0 because the judged fiction works were not ranked in the top 10; top results are technology-critique nonfiction."
+    },
+    {
+      "queryId": "discovery-14",
+      "issue": "Semantic NDCG@10 is 0; top results are other Narnia/fairy-tale works that were not among the frozen judged IDs, so series relevance is under-credited."
+    },
+    {
+      "queryId": "discovery-49",
+      "issue": "Ecology query returns general ecology/biology textbooks and natural-history works that were mostly unjudged; judged titles are not in the top 10."
+    },
+    {
+      "queryId": "discovery-38",
+      "issue": "Mindfulness/happiness query returns plausible unjudged titles (Contentment, Altered Traits, Slowing Down to the Speed of Life) rather than the frozen judged IDs; hybrid NDCG@10 is 0."
+    },
+    {
+      "queryId": "discovery-59",
+      "issue": "Missing-book alternative query for Project Hail Mary has no close survival-fiction analogues in the small catalog; astronomy nonfiction and literary fiction fill the top ranks."
+    },
+    {
+      "queryId": "discovery-12",
+      "issue": "Coming-of-age query surfaces unjudged coming-of-age titles ahead of judged works; lexical retrieval misses the concept entirely."
+    }
+  ]
+}

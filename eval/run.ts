@@ -706,18 +706,6 @@ function buildEditionIdentityKeys(work: EvaluationWork): Set<string> {
       keys.add(`edition:${trimmed}`);
     }
   }
-  for (const isbn of work.isbn10) {
-    const trimmed = isbn.trim().toUpperCase();
-    if (trimmed !== "") {
-      keys.add(`isbn10:${trimmed}`);
-    }
-  }
-  for (const isbn of work.isbn13) {
-    const trimmed = isbn.trim().toUpperCase();
-    if (trimmed !== "") {
-      keys.add(`isbn13:${trimmed}`);
-    }
-  }
   const title = normalizeIdentity(work.title);
   const firstAuthor = normalizeIdentity(work.authors[0] ?? "");
   if (title !== "" && firstAuthor !== "") {

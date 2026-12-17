@@ -350,7 +350,7 @@ describe("searchBooks", () => {
         "work-mystery",
       ]);
       expect(response.results[0]!.similarity).not.toBeNull();
-      expect(response.results[0]!.matchTypes).toEqual(["semantic"]);
+      expect(response.results[0]!.matchTypes).toContain("semantic");
     });
   });
 

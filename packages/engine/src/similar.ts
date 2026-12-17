@@ -9,6 +9,7 @@ import {
 } from "@semantic-books/schemas";
 import { buildFilterWhereClause } from "./filters";
 import { paginateResults } from "./pagination";
+import { normalizeTitle } from "./query-normalize";
 import type {
   BookVectorSearchHit,
   BookVectorSearchOptions,
@@ -60,12 +61,24 @@ export async function getSimilarBooks(
 
   const results: SimilarBookItem[] = [];
   const seen = new Set<string>();
+  const seenWorkIdentities = new Set<string>();
+  const sourceIdentity = buildWorkIdentity(source);
+  if (sourceIdentity !== null) {
+    seenWorkIdentities.add(sourceIdentity);
+  }
   for (const hit of hits) {
     const id = hit.row.id;
     if (id === input.workId || seen.has(id)) {
       continue;
     }
+    const identity = buildWorkIdentity(hit.row);
+    if (identity !== null && seenWorkIdentities.has(identity)) {
+      continue;
+    }
     seen.add(id);
+    if (identity !== null) {
+      seenWorkIdentities.add(identity);
+    }
     results.push(toSimilarBookItem(hit.row, hit.similarity));
     if (results.length === SIMILAR_RESULT_LIMIT) {
       break;
@@ -83,6 +96,15 @@ export async function getSimilarBooks(
     pagination,
     filters,
   });
+}
+
+function buildWorkIdentity(row: BookRow): string | null {
+  const title = normalizeTitle(row.title);
+  const firstAuthor = normalizeTitle(row.authors[0] ?? "");
+  if (title === "" || firstAuthor === "") {
+    return null;
+  }
+  return `${title}|${firstAuthor}`;
 }
 
 function extractSimilarFilters(input: SimilarBooksInput): SearchFilters {

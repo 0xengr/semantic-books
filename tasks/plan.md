@@ -107,8 +107,8 @@ Data/evaluation work can begin once the snapshot exists; frontend can begin once
 
 ### Phase 6 — Evaluation
 - [x] **Task 29:** Curate and commit the evaluation set
-- [ ] **Task 30:** Implement evaluation metrics and runner
-- [ ] **Task 31:** Run baseline comparison, tune within spec, complete false-positive review
+- [x] **Task 30:** Implement evaluation metrics and runner
+- [x] **Task 31:** Run baseline comparison, tune within spec, complete false-positive review
 - [ ] **Checkpoint L (Tasks 29–31):** `bun run eval` meets all spec thresholds and the report is committed; owner reviews results
 
 ### Phase 7 — Delivery

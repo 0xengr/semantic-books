@@ -11,6 +11,16 @@ import type { BookRow } from "./schema";
 
 export const RETRIEVAL_DEPTH = 50;
 export const HYBRID_RESULT_LIMIT = 50;
+export const HYBRID_QUERY_EXPANSION_HITS = 3;
+export const HYBRID_QUERY_EXPANSION_SUBJECTS = 4;
+export const HYBRID_QUERY_EXPANSION_KEYWORDS = 2;
+export const HYBRID_QUERY_EXPANSION_DESCRIPTION_TOKENS = 15;
+
+const EXPANSION_STOP_WORDS = new Set(
+  "a an and are as at be been being book books but by can could did do does for from had has have he her his how i if in into is it its may might more most not of on or our over said she should so some such than that the their them then there these they this those to too under up was we were what when where which while who will with would you your".split(
+    " "
+  )
+);
 
 export interface HybridSearchRepository {
   vectorSearch(
@@ -36,6 +46,7 @@ export interface HybridRetrievalOptions {
   where?: string;
   depth?: number;
   limit?: number;
+  expandLexicalQuery?: boolean;
 }
 
 export interface FuseHybridOptions {
@@ -91,6 +102,27 @@ export async function retrieveHybrid(
     ...(options.depth !== undefined ? { depth: options.depth } : {}),
   };
 
+  if (options.expandLexicalQuery === true) {
+    const semanticHits = await retrieveVectorCandidates(
+      options.queryVector,
+      candidateOptions
+    );
+    const lexicalQueryText = buildHybridLexicalQuery(
+      options.queryText,
+      semanticHits
+    );
+    const lexicalHits = await retrieveLexicalCandidates(
+      lexicalQueryText,
+      candidateOptions
+    );
+    return fuseHybridResults({
+      queryText: options.queryText,
+      semanticHits,
+      lexicalHits,
+      ...(options.limit !== undefined ? { limit: options.limit } : {}),
+    });
+  }
+
   const [semanticHits, lexicalHits] = await Promise.all([
     retrieveVectorCandidates(options.queryVector, candidateOptions),
     retrieveLexicalCandidates(options.queryText, candidateOptions),
@@ -102,6 +134,46 @@ export async function retrieveHybrid(
     lexicalHits,
     ...(options.limit !== undefined ? { limit: options.limit } : {}),
   });
+}
+
+export function buildHybridLexicalQuery(
+  queryText: string,
+  semanticHits: readonly BookVectorSearchHit[]
+): string {
+  if (semanticHits.length === 0) {
+    return queryText;
+  }
+  const parts: string[] = [queryText];
+  for (const hit of semanticHits.slice(0, HYBRID_QUERY_EXPANSION_HITS)) {
+    const row = hit.row;
+    parts.push(...row.subjects.slice(0, HYBRID_QUERY_EXPANSION_SUBJECTS));
+    parts.push(...row.keywords.slice(0, HYBRID_QUERY_EXPANSION_KEYWORDS));
+    const descriptionTokens = tokenizeForExpansion(row.description).slice(
+      0,
+      HYBRID_QUERY_EXPANSION_DESCRIPTION_TOKENS
+    );
+    if (descriptionTokens.length > 0) {
+      parts.push(descriptionTokens.join(" "));
+    }
+  }
+  return parts
+    .map((part) => part.trim())
+    .filter((part) => part !== "")
+    .join(" ");
+}
+
+function tokenizeForExpansion(text: string): string[] {
+  return text
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .split(" ")
+    .filter(
+      (token) =>
+        token.length >= 3 && !EXPANSION_STOP_WORDS.has(token)
+    );
 }
 
 export function boostLexicalHits<T extends { row: BookRow }>(

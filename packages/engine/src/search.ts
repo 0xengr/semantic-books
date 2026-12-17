@@ -120,6 +120,7 @@ export async function searchBooks(
       queryText,
       queryVector,
       depth: RETRIEVAL_DEPTH,
+      expandLexicalQuery: true,
       ...(where !== undefined ? { where } : {}),
     });
     ranked = [

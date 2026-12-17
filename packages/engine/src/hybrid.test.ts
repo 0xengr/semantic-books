@@ -407,6 +407,40 @@ describe("retrieveHybrid", () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
+
+  test("expands the lexical query with high-signal fields from top semantic hits when enabled", async () => {
+    const semanticRow = makeBookRow("semantic", {
+      title: "Reliable Software",
+      authors: ["Ada Lovelace"],
+      description:
+        "A practical guide to software testing, maintainability, and release engineering.",
+      categories: ["technology"],
+      subjects: ["Software Engineering", "Testing"],
+      keywords: ["release engineering"],
+    });
+    let capturedQuery = "";
+    const repository: HybridSearchRepository = {
+      async vectorSearch() {
+        return [semanticHit(semanticRow, 0.92)];
+      },
+      async fullTextSearch(query) {
+        capturedQuery = query;
+        return [];
+      },
+    };
+
+    await retrieveHybrid({
+      repository,
+      queryText: "reliable software",
+      queryVector: [1, 0],
+      expandLexicalQuery: true,
+    });
+
+    expect(capturedQuery).toContain("reliable software");
+    expect(capturedQuery).toContain("Software Engineering");
+    expect(capturedQuery).toContain("release engineering");
+    expect(capturedQuery).toContain("practical guide software testing");
+  });
 });
 
 function createBookRowForIntegration(

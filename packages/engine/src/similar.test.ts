@@ -282,4 +282,46 @@ describe("getSimilarBooks", () => {
     );
     expect(response!.results[0]!.book.id).toBe("neighbor-00");
   });
+
+  test("returns only one result for duplicate work records with the same title and first author", async () => {
+    const sourceRow = makeRow("source", { title: "Source Work" }, [1, 0]);
+    const duplicateOne = makeRow(
+      "duplicate-1",
+      { title: "Same Work", authors: ["Ada Writer"] },
+      [0.95, 0.05]
+    );
+    const duplicateTwo = makeRow(
+      "duplicate-2",
+      { title: "Same Work", authors: ["Ada Writer"], rating: 5 },
+      [0.94, 0.06]
+    );
+    const otherRow = makeRow(
+      "other",
+      { title: "Other Work", authors: ["Grace Writer"] },
+      [0.8, 0.6]
+    );
+    const rows = [sourceRow, duplicateOne, duplicateTwo, otherRow];
+    const repository: SimilarBooksRepository = {
+      async getById(id) {
+        return rows.find((row) => row.id === id) ?? null;
+      },
+      async vectorSearch() {
+        return rows.slice(1).map((row, index) => ({
+          row,
+          similarity: 1 - index / 10,
+        }));
+      },
+    };
+
+    const response = await getSimilarBooks(
+      { workId: "source" },
+      { repository }
+    );
+
+    expect(response!.results.map((item) => item.book.id)).toEqual([
+      "duplicate-1",
+      "other",
+    ]);
+  });
 });
+

@@ -660,13 +660,13 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 **Description:** Build metric functions (Precision@10, Recall@20, NDCG@10, MRR), baseline/mode execution against the engine, exact/author/similar checks, and a report writer. `bun run eval` runs independently of the frontend and exits non-zero when thresholds fail.
 
 **Acceptance criteria:**
-- [ ] Metric functions match hand-calculated examples in tests (including graded relevance for NDCG).
-- [ ] Runner evaluates lexical-only, semantic-only, hybrid, exact lookups, author lookups, and similar-book duplicate checks; writes JSON + Markdown reports.
-- [ ] Runner exits non-zero if any §10.3 threshold fails and uses no frontend code.
+- [x] Metric functions match hand-calculated examples in tests (including graded relevance for NDCG).
+- [x] Runner evaluates lexical-only, semantic-only, hybrid, exact lookups, author lookups, and similar-book duplicate checks; writes JSON + Markdown reports.
+- [x] Runner exits non-zero if any §10.3 threshold fails and uses no frontend code.
 
 **Verification:**
-- [ ] Run: `bun test eval` for metric functions and report formatting.
-- [ ] Run: `bun run eval` against built index (may fail thresholds before Task 31; confirm report + exit behavior).
+- [x] Run: `bun test eval` for metric functions and report formatting.
+- [x] Run: `bun run eval` against built index (may fail thresholds before Task 31; confirm report + exit behavior).
 
 **Dependencies:** Tasks 17, 18, 29  
 **Files likely touched:** `eval/metrics.ts`, `eval/metrics.test.ts`, `eval/run.ts`, `eval/report.ts`, `eval/run.test.ts`  
@@ -679,12 +679,12 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 **Description:** Run the evaluation, compare lexical/semantic/hybrid baselines, tune only within approved levers (templates, depth, lexical fields, boosts, filters), manually inspect false positives, and commit the final report.
 
 **Acceptance criteria:**
-- [ ] Hybrid NDCG@10 ≥ lexical + 0.10; semantic contributes per spec; exact title/ISBN top-1 = 100%; author checks pass; zero similar-book duplicate editions.
-- [ ] Manual false-positive review and known failures are documented in the report; evaluation set was not weakened/cherry-picked.
-- [ ] `bun run eval` exits 0; final `eval/reports/latest.json` and `.md` are committed.
+- [x] Hybrid NDCG@10 ≥ lexical + 0.10; semantic contributes per spec; exact title/ISBN top-1 = 100%; author checks pass; zero similar-book duplicate editions.
+- [x] Manual false-positive review and known failures are documented in the report; evaluation set was not weakened/cherry-picked.
+- [x] `bun run eval` exits 0; final `eval/reports/latest.json` and `.md` are committed.
 
 **Verification:**
-- [ ] Run: `bun run eval`.
+- [x] Run: `bun run eval`.
 - [ ] Owner reviews the final evaluation report at Checkpoint L.
 
 **Dependencies:** Task 30  
@@ -695,8 +695,8 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 
 ## Checkpoint L: After Tasks 29–31
 
-- [ ] Evaluation passes all thresholds or has an owner-approved documented blocker.
-- [ ] Reports, manual false-positive notes, and commands are committed.
+- [x] Evaluation passes all thresholds or has an owner-approved documented blocker.
+- [x] Reports, manual false-positive notes, and commands are committed.
 - [ ] Owner reviews evaluation results before delivery.
 
 ---
