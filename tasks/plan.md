@@ -109,7 +109,7 @@ Data/evaluation work can begin once the snapshot exists; frontend can begin once
 - [x] **Task 29:** Curate and commit the evaluation set
 - [x] **Task 30:** Implement evaluation metrics and runner
 - [x] **Task 31:** Run baseline comparison, tune within spec, complete false-positive review
-- [ ] **Checkpoint L (Tasks 29–31):** `bun run eval` meets all spec thresholds and the report is committed; owner reviews results
+- [x] **Checkpoint L (Tasks 29–31):** `bun run eval` meets all spec thresholds and the report is committed; owner reviews results
 
 ### Phase 7 — Delivery
 - [ ] **Task 32:** Package API and web with Docker and Compose

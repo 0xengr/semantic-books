@@ -685,7 +685,7 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 
 **Verification:**
 - [x] Run: `bun run eval`.
-- [ ] Owner reviews the final evaluation report at Checkpoint L.
+- [x] Owner reviews the final evaluation report at Checkpoint L.
 
 **Dependencies:** Task 30  
 **Files likely touched:** `eval/reports/latest.json`, `eval/reports/latest.md` (plus up to 3 tuning files as needed)  
@@ -697,7 +697,7 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 
 - [x] Evaluation passes all thresholds or has an owner-approved documented blocker.
 - [x] Reports, manual false-positive notes, and commands are committed.
-- [ ] Owner reviews evaluation results before delivery.
+- [x] Owner reviews evaluation results before delivery.
 
 ---
 
