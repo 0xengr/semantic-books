@@ -1,10 +1,18 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Work } from "@semantic-books/schemas";
+import { runCli } from "./cli";
 import type { DedupedWork } from "./dedupe";
-import type { GoogleBooksVolume } from "./google-books";
+import { GoogleBooksClient, type GoogleBooksVolume } from "./google-books";
 import {
   buildManifest,
   serializeManifest,
@@ -13,12 +21,14 @@ import {
   writeSnapshotAtomically,
   type IngestionManifestBase,
 } from "./manifest";
-import type {
-  OpenLibraryEdition,
-  OpenLibrarySearchDoc,
-  OpenLibraryWork,
+import {
+  OpenLibraryClient,
+  type OpenLibraryEdition,
+  type OpenLibrarySearchDoc,
+  type OpenLibraryWork,
 } from "./open-library";
 import {
+  DEFAULT_EDITIONS_LIMIT,
   DEFAULT_INGESTION_QUERY_PLAN,
   DEFAULT_QUOTA_CONFIG,
   enrichWorksWithGoogleBooks,
@@ -26,6 +36,7 @@ import {
   resolveQuotaConfig,
   selectByQuota,
   type GoogleBooksSource,
+  type IngestionFixtureData,
   type OpenLibrarySource,
   type QueryPlanEntry,
 } from "./orchestrator";
@@ -942,5 +953,303 @@ describe("ingestCatalog orchestration", () => {
         (entry) => (entry.subject?.trim() ?? "") !== "" && entry.limit > 0
       )
     ).toBe(true);
+  });
+});
+
+const cliSearchDoc: OpenLibrarySearchDoc = {
+  key: "/works/OL1W",
+  title: "CLI Book",
+  author_name: ["CLI Author"],
+  subject: ["Science"],
+  first_publish_year: 2022,
+};
+
+function createCliFixture(): IngestionFixtureData {
+  return {
+    searches: {
+      Science: [cliSearchDoc],
+    },
+    works: {
+      OL1W: {
+        key: "/works/OL1W",
+        title: "CLI Book",
+        description: "CLI description",
+        subjects: ["Science"],
+        first_publish_date: "2022",
+      },
+    },
+    editions: {
+      OL1W: [],
+    },
+  };
+}
+
+function jsonResponse(body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function createCliNetworkFetch(): {
+  fetchImpl: (input: string) => Promise<Response>;
+  getCalls: () => number;
+} {
+  let calls = 0;
+  const fetchImpl = async (input: string): Promise<Response> => {
+    calls += 1;
+    const url = new URL(input);
+    if (
+      url.hostname === "openlibrary.org" &&
+      url.pathname === "/search.json"
+    ) {
+      const docs =
+        url.searchParams.get("subject") === "Science" ? [cliSearchDoc] : [];
+      return jsonResponse({ numFound: docs.length, start: 0, docs });
+    }
+    if (
+      url.hostname === "openlibrary.org" &&
+      url.pathname === "/works/OL1W.json"
+    ) {
+      return jsonResponse({
+        key: "/works/OL1W",
+        title: "CLI Book",
+        description: "CLI description",
+        subjects: ["Science"],
+        first_publish_date: "2022",
+      });
+    }
+    if (
+      url.hostname === "openlibrary.org" &&
+      url.pathname === "/works/OL1W/editions.json"
+    ) {
+      return jsonResponse({ size: 0, entries: [] });
+    }
+    if (
+      url.hostname === "www.googleapis.com" &&
+      url.pathname === "/books/v1/volumes"
+    ) {
+      return jsonResponse({ totalItems: 0, items: [] });
+    }
+    throw new Error(`Unexpected fetch URL: ${input}`);
+  };
+  return { fetchImpl, getCalls: () => calls };
+}
+
+describe("ingestion CLI", () => {
+  test("runs fixture mode, writes atomic artifacts, and reruns byte-identically", async () => {
+    const dir = await createTempDir();
+    try {
+      const fixturePath = join(dir, "fixture.json");
+      const outDir = join(dir, "out");
+      await writeFile(
+        fixturePath,
+        JSON.stringify(createCliFixture()),
+        "utf8"
+      );
+
+      const stdout: string[] = [];
+      const first = await runCli(
+        [
+          "--mode",
+          "fixture",
+          "--fixture",
+          fixturePath,
+          "--out-dir",
+          outDir,
+          "--timestamp",
+          "2026-12-17T00:00:00.000Z",
+        ],
+        { stdout: (text) => stdout.push(text) }
+      );
+
+      expect(first.mode).toBe("fixture");
+      expect(first.dryRun).toBe(false);
+      expect(first.worksCount).toBe(1);
+      expect(first.generatedAt).toBe("2026-12-17T00:00:00.000Z");
+      expect(JSON.parse(stdout.join("\n"))).toMatchObject({
+        mode: "fixture",
+        dryRun: false,
+        booksPath: join(outDir, "books.json"),
+        manifestPath: join(outDir, "manifest.json"),
+        worksCount: 1,
+      });
+
+      const booksPath = join(outDir, "books.json");
+      const manifestPath = join(outDir, "manifest.json");
+      const firstBooks = await readFile(booksPath, "utf8");
+      const firstManifest = await readFile(manifestPath, "utf8");
+      const books = JSON.parse(firstBooks) as Work[];
+      expect(books).toHaveLength(1);
+      expect(books[0]).toMatchObject({
+        id: "ol-OL1W",
+        title: "CLI Book",
+        createdAt: "2026-12-17T00:00:00.000Z",
+        updatedAt: "2026-12-17T00:00:00.000Z",
+      });
+      const manifest = JSON.parse(firstManifest) as {
+        generatedAt: string;
+        checksums: { booksJsonSha256: string };
+        counts: Record<string, number>;
+      };
+      expect(manifest.generatedAt).toBe("2026-12-17T00:00:00.000Z");
+      expect(manifest.checksums.booksJsonSha256).toBe(sha256Hex(firstBooks));
+      expect(manifest.counts).toMatchObject({
+        discovered: 1,
+        detailRecords: 1,
+        dedupedWorks: 1,
+        eligibleWorks: 1,
+        rejectedWorks: 0,
+        selectedWorks: 1,
+      });
+
+      await runCli(
+        ["--mode", "fixture", "--fixture", fixturePath, "--out-dir", outDir],
+        { stdout: () => undefined }
+      );
+      expect(await readFile(booksPath, "utf8")).toBe(firstBooks);
+      expect(await readFile(manifestPath, "utf8")).toBe(firstManifest);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("supports --dry-run without writing snapshot artifacts", async () => {
+    const dir = await createTempDir();
+    try {
+      const fixturePath = join(dir, "fixture.json");
+      const outDir = join(dir, "dry-out");
+      await writeFile(
+        fixturePath,
+        JSON.stringify(createCliFixture()),
+        "utf8"
+      );
+      const stdout: string[] = [];
+
+      const result = await runCli(
+        [
+          "--mode",
+          "fixture",
+          "--fixture",
+          fixturePath,
+          "--out-dir",
+          outDir,
+          "--dry-run",
+          "--timestamp",
+          "2026-12-17T00:00:00.000Z",
+        ],
+        { stdout: (text) => stdout.push(text) }
+      );
+
+      expect(result.dryRun).toBe(true);
+      expect(result.worksCount).toBe(1);
+      await expect(access(outDir)).rejects.toThrow();
+      expect(JSON.parse(stdout.join("\n")).dryRun).toBe(true);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("runs cache mode entirely from cached raw responses without network access", async () => {
+    const dir = await createTempDir();
+    try {
+      const cacheDir = join(dir, "cache");
+      const outDir = join(dir, "cache-out");
+      const network = createCliNetworkFetch();
+      const seedFetch = async (input: string): Promise<Response> => {
+        return network.fetchImpl(input);
+      };
+      const seedOpenLibrary = new OpenLibraryClient({
+        cacheDir,
+        fetchImpl: seedFetch,
+        minIntervalMs: 0,
+        retries: 0,
+      });
+      for (const entry of DEFAULT_INGESTION_QUERY_PLAN) {
+        await seedOpenLibrary.searchWorks({
+          subject: entry.subject,
+          limit: entry.limit,
+        });
+      }
+      await seedOpenLibrary.getWork("OL1W");
+      await seedOpenLibrary.getWorkEditions("OL1W", {
+        limit: DEFAULT_EDITIONS_LIMIT,
+      });
+      const seedGoogleBooks = new GoogleBooksClient({
+        cacheDir,
+        fetchImpl: seedFetch,
+        minIntervalMs: 0,
+        retries: 0,
+      });
+      await seedGoogleBooks.lookupByTitleAuthor("CLI Book", "CLI Author");
+      const callsAfterSeed = network.getCalls();
+
+      const result = await runCli(
+        [
+          "--mode",
+          "cache",
+          "--cache-dir",
+          cacheDir,
+          "--out-dir",
+          outDir,
+          "--timestamp",
+          "2026-12-17T00:00:00.000Z",
+        ],
+        {
+          stdout: () => undefined,
+          fetchImpl: async () => {
+            throw new Error("cache mode must not call injected fetch");
+          },
+        }
+      );
+
+      expect(result.mode).toBe("cache");
+      expect(result.worksCount).toBe(1);
+      expect(network.getCalls()).toBe(callsAfterSeed);
+      expect(
+        await readFile(join(outDir, "books.json"), "utf8")
+      ).toContain("CLI Book");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("runs live mode through the network fetch path and caches raw responses", async () => {
+    const dir = await createTempDir();
+    try {
+      const cacheDir = join(dir, "live-cache");
+      const outDir = join(dir, "live-out");
+      const network = createCliNetworkFetch();
+
+      const result = await runCli(
+        [
+          "--mode",
+          "live",
+          "--cache-dir",
+          cacheDir,
+          "--out-dir",
+          outDir,
+          "--timestamp",
+          "2026-12-17T00:00:00.000Z",
+        ],
+        {
+          stdout: () => undefined,
+          fetchImpl: network.fetchImpl,
+          minIntervalMs: 0,
+        }
+      );
+
+      expect(result.mode).toBe("live");
+      expect(result.worksCount).toBe(1);
+      expect(network.getCalls()).toBeGreaterThan(0);
+      expect((await readdir(join(cacheDir, "open_library"))).length).toBeGreaterThan(
+        0
+      );
+      expect(
+        await readFile(join(outDir, "books.json"), "utf8")
+      ).toContain("CLI Book");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
