@@ -14722,6 +14722,12 @@
       }
     ]
   },
+  "notes": [
+    "Quota: selected 2000 of 3571 eligible works across 15 categories; floor 100, max category share 12.0% (observed 6.7%).",
+    "Category shortfalls documented: 0; all 15 primary categories met the quota floor.",
+    "Eligibility rejections: 2050 (missing_description: 2046, missing_author: 9); ineligible records stay out of the snapshot rather than being padded into quota slots.",
+    "Enrichment: Google Books aborted after 1 upstream failure(s); 5620 works were processed from Open Library metadata only (see enrichment stats)."
+  ],
   "checksums": {
     "algorithm": "sha256",
     "booksJsonSha256": "0317f54d5c7eaf207bda70fd55406e657441805c2c1a5c1bee4d7d79f6e49f55"

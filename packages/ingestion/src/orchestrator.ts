@@ -845,6 +845,15 @@ export async function ingestCatalog(
     },
     coverage: summarizeCoverage(works),
     licensing: summarizeLicensing(works),
+    notes: buildSnapshotNotes({
+      selectedWorks: works.length,
+      eligibleWorks: eligibleWorks.length,
+      config: selection.stats.config,
+      categoryCoverage: selection.stats.categoryCoverage,
+      rejectionItems,
+      byReason,
+      enrichment: enrichment.stats,
+    }),
   };
 
   return { works, manifest };
@@ -953,6 +962,59 @@ function editionsFromSearchKeys(
 }
 
 const POPULAR_MIN_RATINGS = 10;
+
+function buildSnapshotNotes(input: {
+  selectedWorks: number;
+  eligibleWorks: number;
+  config: ResolvedQuotaConfig;
+  categoryCoverage: readonly CategoryCoverageEntry[];
+  rejectionItems: readonly EligibilityRejectionEntry[];
+  byReason: Record<EligibilityFailure, number>;
+  enrichment: EnrichmentStats;
+}): string[] {
+  const notes: string[] = [];
+  const shortfallEntries = input.categoryCoverage.filter(
+    (entry) => entry.shortfall > 0
+  );
+  const maxSelected = Math.max(
+    0,
+    ...input.categoryCoverage.map((entry) => entry.selected)
+  );
+  const maxShare =
+    input.selectedWorks > 0 ? maxSelected / input.selectedWorks : 0;
+  notes.push(
+    `Quota: selected ${input.selectedWorks} of ${input.eligibleWorks} eligible works across 15 categories; floor ${input.config.minPerCategory}, max category share ${(input.config.maxCategoryShare * 100).toFixed(1)}% (observed ${(maxShare * 100).toFixed(1)}%).`
+  );
+  if (shortfallEntries.length > 0) {
+    notes.push(
+      `Category shortfalls documented: ${shortfallEntries.length} (${shortfallEntries
+        .map((entry) => `${entry.slug} ${entry.shortfall}`)
+        .join(", ")}); quotas were not padded with ineligible or unrelated titles.`
+    );
+  } else {
+    notes.push(
+      "Category shortfalls documented: 0; all 15 primary categories met the quota floor."
+    );
+  }
+  if (input.rejectionItems.length > 0) {
+    const reasonSummary = (
+      Object.entries(input.byReason) as Array<[EligibilityFailure, number]>
+    )
+      .filter(([, count]) => count > 0)
+      .sort((left, right) => right[1] - left[1] || compareStrings(left[0], right[0]))
+      .map(([reason, count]) => `${reason}: ${count}`)
+      .join(", ");
+    notes.push(
+      `Eligibility rejections: ${input.rejectionItems.length} (${reasonSummary}); ineligible records stay out of the snapshot rather than being padded into quota slots.`
+    );
+  }
+  if (input.enrichment.upstreamFailures > 0) {
+    notes.push(
+      `Enrichment: Google Books aborted after ${input.enrichment.upstreamFailures} upstream failure(s); ${input.enrichment.skippedAfterUpstreamFailure} works were processed from Open Library metadata only (see enrichment stats).`
+    );
+  }
+  return notes;
+}
 
 function summarizeCoverage(works: readonly Work[]): SnapshotCoverage {
   const coverage: SnapshotCoverage = {

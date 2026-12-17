@@ -139,6 +139,7 @@ export interface IngestionManifestBase {
   };
   coverage: SnapshotCoverage;
   licensing: SnapshotLicensing;
+  notes: string[];
 }
 
 export interface IngestionManifest extends IngestionManifestBase {

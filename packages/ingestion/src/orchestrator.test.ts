@@ -166,6 +166,7 @@ function makeManifestBase(
       status: "reviewed",
       sources: [],
     },
+    notes: [],
     ...overrides,
   };
 }
@@ -991,6 +992,14 @@ describe("ingestCatalog orchestration", () => {
       "https://developers.google.com/books/terms"
     );
     expect(googleLicense?.fieldsInSnapshot).toContain("description");
+    expect(
+      first.manifest.notes.some((note) => note.includes("Eligibility rejections: 1"))
+    ).toBe(true);
+    expect(
+      first.manifest.notes.some((note) =>
+        note.includes("Category shortfalls documented: 13")
+      )
+    ).toBe(true);
     expect(first.manifest.categoryCoverage).toHaveLength(15);
     const coverage = Object.fromEntries(
       first.manifest.categoryCoverage.map((entry) => [entry.slug, entry])

@@ -346,9 +346,12 @@ describe("committed catalog snapshot", () => {
     const manifest = JSON.parse(manifestJson) as {
       coverage: { ratings: { popularEligible: number; withRating: number } };
       licensing: { status: string };
+      notes?: string[];
     };
     expect(manifest.coverage.ratings.popularEligible).toBeGreaterThan(0);
     expect(manifest.coverage.ratings.withRating).toBeGreaterThan(0);
     expect(manifest.licensing.status).toBe("reviewed");
+    expect(manifest.notes?.join(" ")).toMatch(/Eligibility rejections/);
+    expect(manifest.notes?.join(" ")).toMatch(/Google Books/);
   });
 });
