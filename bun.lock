@@ -50,6 +50,13 @@
         "typescript": "^5",
       },
     },
+    "packages/schemas": {
+      "name": "@semantic-books/schemas",
+      "version": "0.0.0",
+      "dependencies": {
+        "zod": "^4.6.7",
+      },
+    },
   },
   "packages": {
     "@alloc/quick-lru": ["@alloc/quick-lru@5.3.0", "", {}, "sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA=="],
@@ -309,6 +316,8 @@
     "@sec-ant/readable-stream": ["@sec-ant/readable-stream@0.4.1", "", {}, "sha512-831qok9r2t8AlxLko40y2ebgSDhenenCatLVeW/uBtnHPyhHOvG0C7TvfgecV+wHzIm5KUICgzmVpWS+IMEAeg=="],
 
     "@semantic-books/api": ["@semantic-books/api@workspace:apps/api"],
+
+    "@semantic-books/schemas": ["@semantic-books/schemas@workspace:packages/schemas"],
 
     "@semantic-books/web": ["@semantic-books/web@workspace:apps/web"],
 

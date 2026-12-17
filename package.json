@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "test": "bun test",
-    "typecheck": "tsc --noEmit && bun run --filter './apps/*' typecheck"
+    "typecheck": "tsc --noEmit && bun run --filter './apps/*' typecheck && bun run --filter './packages/*' typecheck"
   },
   "dependencies": {
     "@lancedb/lancedb": "^0.42.1"
