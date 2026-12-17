@@ -181,3 +181,400 @@ describe("manifest and snapshot serialization", () => {
     }
   });
 });
+
+function makeDraft(
+  id: string,
+  overrides: Partial<DedupedWork> = {}
+): DedupedWork {
+  return {
+    id,
+    title: "Draft Work",
+    authors: ["Test Author"],
+    description: "Draft description.",
+    categories: ["science"],
+    subjects: ["Science"],
+    keywords: ["science"],
+    isbn10: [],
+    isbn13: [],
+    language: "en",
+    editions: [],
+    identifiers: {},
+    provenance: [],
+    source: "open_library",
+    ...overrides,
+  };
+}
+
+function createGoogleSource(volumes: {
+  byIsbn?: Record<string, GoogleBooksVolume[]>;
+  byTitleAuthor?: Record<string, GoogleBooksVolume[]>;
+}): {
+  googleBooks: GoogleBooksSource;
+  calls: {
+    byIsbn: string[];
+    byTitleAuthor: Array<{ title: string; author: string }>;
+  };
+} {
+  const calls = {
+    byIsbn: [] as string[],
+    byTitleAuthor: [] as Array<{ title: string; author: string }>,
+  };
+  const googleBooks: GoogleBooksSource = {
+    async lookupByIsbn(isbn) {
+      calls.byIsbn.push(isbn);
+      const items = volumes.byIsbn?.[isbn] ?? [];
+      return { totalItems: items.length, items };
+    },
+    async lookupByTitleAuthor(title, author) {
+      calls.byTitleAuthor.push({ title, author });
+      const items = volumes.byTitleAuthor?.[`${title}|${author}`] ?? [];
+      return { totalItems: items.length, items };
+    },
+  };
+  return { googleBooks, calls };
+}
+
+describe("Google Books enrichment precedence", () => {
+  test("keeps Open Library fields, fills gaps, and prefers Google ratings", async () => {
+    const work = makeDraft("ol-OL1W", {
+      title: "The Example Book",
+      authors: ["Ada Lovelace"],
+      description: "Open Library description.",
+      categories: ["science"],
+      subjects: ["Science"],
+      keywords: ["science"],
+      publisher: "OL Press",
+      rating: 3.5,
+      ratingsCount: 10,
+      isbn13: ["9780131103627"],
+      identifiers: { openLibraryWorkId: "OL1W" },
+      provenance: [
+        {
+          source: "open_library",
+          sourceId: "OL1W",
+          sourceUrl: "https://openlibrary.org/works/OL1W",
+          fields: ["title", "authors", "description"],
+        },
+      ],
+      sourceUrl: "https://openlibrary.org/works/OL1W",
+    });
+    const { googleBooks, calls } = createGoogleSource({
+      byIsbn: {
+        "9780131103627": [
+          {
+            id: "gb-1",
+            volumeInfo: {
+              title: "the example book!",
+              authors: ["ada lovelace"],
+              description: "Google description should not replace OL.",
+              categories: ["Philosophy"],
+              publisher: "Google Press",
+              publishedDate: "2020-05-01",
+              imageLinks: {
+                large: "http://books.google.com/cover.jpg",
+              },
+              industryIdentifiers: [
+                { type: "ISBN_13", identifier: "9780131103627" },
+              ],
+              averageRating: 4.6,
+              ratingsCount: 900,
+              language: "en",
+              canonicalVolumeLink:
+                "https://books.google.com/books/about/Example.html?id=gb-1",
+            },
+          },
+        ],
+      },
+    });
+
+    const result = await enrichWorksWithGoogleBooks([work], googleBooks);
+
+    expect(calls.byIsbn).toEqual(["9780131103627"]);
+    expect(calls.byTitleAuthor).toEqual([]);
+    expect(result.stats).toEqual({
+      matchedByIsbn: 1,
+      matchedByTitleAuthor: 0,
+      weakMatchesRejected: 0,
+      notMatched: 0,
+    });
+    const enriched = result.works[0]!;
+    expect(enriched).toMatchObject({
+      id: "ol-OL1W",
+      title: "The Example Book",
+      authors: ["Ada Lovelace"],
+      description: "Open Library description.",
+      categories: ["science"],
+      subjects: ["Science"],
+      keywords: ["science"],
+      publisher: "OL Press",
+      publishedDate: "2020-05-01",
+      publishedYear: 2020,
+      coverUrl: "https://books.google.com/cover.jpg",
+      rating: 4.6,
+      ratingsCount: 900,
+      isbn13: ["9780131103627"],
+      source: "open_library",
+      sourceUrl: "https://openlibrary.org/works/OL1W",
+      identifiers: {
+        openLibraryWorkId: "OL1W",
+        googleBooksId: "gb-1",
+      },
+    });
+    expect(enriched.provenance).toHaveLength(2);
+    expect(enriched.provenance[1]).toMatchObject({
+      source: "google_books",
+      sourceId: "gb-1",
+      sourceUrl:
+        "https://books.google.com/books/about/Example.html?id=gb-1",
+    });
+    const googleFields = enriched.provenance[1]?.fields ?? [];
+    expect(googleFields).toEqual(
+      expect.arrayContaining([
+        "publishedDate",
+        "publishedYear",
+        "coverUrl",
+        "rating",
+        "ratingsCount",
+        "googleBooksId",
+      ])
+    );
+    expect(googleFields).not.toContain("description");
+    expect(googleFields).not.toContain("categories");
+    expect(googleFields).not.toContain("publisher");
+  });
+
+  test("falls back to title+author lookup and fills missing Open Library fields", async () => {
+    const work = makeDraft("work-fallback", {
+      title: "Filled Work",
+      authors: ["Fallback Author"],
+      description: "",
+      categories: [],
+      subjects: [],
+      keywords: [],
+    });
+    const { googleBooks, calls } = createGoogleSource({
+      byTitleAuthor: {
+        "Filled Work|Fallback Author": [
+          {
+            id: "gb-fill",
+            volumeInfo: {
+              title: "filled work!",
+              authors: ["fallback author"],
+              description: "Google filled description.",
+              categories: ["Self-Help"],
+              publisher: "Google Press",
+              publishedDate: "2021",
+              imageLinks: {
+                thumbnail: "http://books.google.com/fill.jpg",
+              },
+              averageRating: 4.2,
+              ratingsCount: 50,
+              language: "en",
+              infoLink: "https://books.google.com/books?id=gb-fill",
+            },
+          },
+        ],
+      },
+    });
+
+    const result = await enrichWorksWithGoogleBooks([work], googleBooks);
+
+    expect(calls.byIsbn).toEqual([]);
+    expect(calls.byTitleAuthor).toEqual([
+      { title: "Filled Work", author: "Fallback Author" },
+    ]);
+    expect(result.stats).toEqual({
+      matchedByIsbn: 0,
+      matchedByTitleAuthor: 1,
+      weakMatchesRejected: 0,
+      notMatched: 0,
+    });
+    const enriched = result.works[0]!;
+    expect(enriched).toMatchObject({
+      title: "Filled Work",
+      authors: ["Fallback Author"],
+      description: "Google filled description.",
+      categories: ["self-improvement"],
+      subjects: ["Self-Help"],
+      keywords: ["self help"],
+      publisher: "Google Press",
+      publishedDate: "2021",
+      publishedYear: 2021,
+      coverUrl: "https://books.google.com/fill.jpg",
+      rating: 4.2,
+      ratingsCount: 50,
+      identifiers: { googleBooksId: "gb-fill" },
+    });
+    expect(enriched.provenance).toHaveLength(1);
+    expect(enriched.provenance[0]?.fields).toEqual(
+      expect.arrayContaining([
+        "description",
+        "categories",
+        "subjects",
+        "keywords",
+        "publisher",
+        "coverUrl",
+        "rating",
+        "ratingsCount",
+      ])
+    );
+  });
+
+  test("rejects weak title/author matches without merging metadata", async () => {
+    const work = makeDraft("ol-OL2W", {
+      title: "Strong Title",
+      authors: ["Right Author"],
+      description: "OL description",
+      isbn13: ["9780131103627"],
+      identifiers: { openLibraryWorkId: "OL2W" },
+    });
+    const { googleBooks } = createGoogleSource({
+      byIsbn: {
+        "9780131103627": [
+          {
+            id: "gb-wrong-author",
+            volumeInfo: {
+              title: "Strong Title",
+              authors: ["Wrong Author"],
+              description: "Should never be merged.",
+            },
+          },
+        ],
+      },
+      byTitleAuthor: {
+        "Strong Title|Right Author": [
+          {
+            id: "gb-wrong-title",
+            volumeInfo: {
+              title: "Different Title",
+              authors: ["Right Author"],
+              description: "Should never be merged either.",
+            },
+          },
+        ],
+      },
+    });
+
+    const result = await enrichWorksWithGoogleBooks([work], googleBooks);
+
+    expect(result.works[0]).toEqual(work);
+    expect(result.stats).toEqual({
+      matchedByIsbn: 0,
+      matchedByTitleAuthor: 0,
+      weakMatchesRejected: 1,
+      notMatched: 1,
+    });
+  });
+});
+
+describe("quota selection", () => {
+  test("resolves default quota configuration with the documented cap", () => {
+    expect(resolveQuotaConfig(DEFAULT_QUOTA_CONFIG)).toEqual({
+      targetWorks: 2000,
+      minPerCategory: 100,
+      maxPerCategory: 240,
+      maxCategoryShare: 0.12,
+      seed: "book-discovery-mvp-v1",
+    });
+  });
+
+  test("meets category floors, respects caps, reports shortfalls, and is deterministic", () => {
+    const works = [
+      ...Array.from({ length: 5 }, (_, index) =>
+        makeDraft(`sci-${index + 1}`, {
+          title: `Science ${index + 1}`,
+          categories: ["science"],
+        })
+      ),
+      ...Array.from({ length: 5 }, (_, index) =>
+        makeDraft(`tech-${index + 1}`, {
+          title: `Technology ${index + 1}`,
+          categories: ["technology"],
+        })
+      ),
+      makeDraft("fic-1", { title: "Fiction 1", categories: ["fiction"] }),
+    ];
+    const quota = {
+      targetWorks: 4,
+      minPerCategory: 1,
+      maxPerCategory: 2,
+      maxCategoryShare: 0.5,
+      seed: "seed-a",
+    };
+
+    const result = selectByQuota(works, quota);
+    const reversed = selectByQuota([...works].reverse(), quota);
+    const coverage = Object.fromEntries(
+      result.stats.categoryCoverage.map((entry) => [entry.slug, entry])
+    );
+
+    expect(result.works).toHaveLength(4);
+    expect(result.stats.selectedWorks).toBe(4);
+    expect(result.stats.config).toEqual(quota);
+    expect(coverage.technology).toMatchObject({
+      available: 5,
+      selected: 2,
+      shortfall: 0,
+    });
+    expect(coverage.science).toMatchObject({
+      available: 5,
+      selected: 1,
+      shortfall: 0,
+    });
+    expect(coverage.fiction).toMatchObject({
+      available: 1,
+      selected: 1,
+      shortfall: 0,
+    });
+    expect(coverage.history).toMatchObject({
+      available: 0,
+      selected: 0,
+      shortfall: 1,
+    });
+    expect(result.stats.categoryCoverage).toHaveLength(15);
+    expect(result.works.map((work) => work.id)).toEqual(
+      [...result.works.map((work) => work.id)].sort()
+    );
+    expect(reversed.works.map((work) => work.id)).toEqual(
+      result.works.map((work) => work.id)
+    );
+  });
+
+  test("interleaves rating signal with mid-list works deterministically", () => {
+    const works = [
+      makeDraft("rated-a", {
+        title: "Rated A",
+        rating: 4.5,
+        ratingsCount: 25,
+      }),
+      makeDraft("unrated-a", { title: "Unrated A" }),
+      makeDraft("rated-b", {
+        title: "Rated B",
+        rating: 4.1,
+        ratingsCount: 10,
+      }),
+      makeDraft("unrated-b", { title: "Unrated B" }),
+    ];
+    const quota = {
+      targetWorks: 2,
+      minPerCategory: 0,
+      maxPerCategory: 3,
+      maxCategoryShare: 1,
+      seed: "mix-seed",
+    };
+
+    const first = selectByQuota(works, quota);
+    const second = selectByQuota([...works].reverse(), quota);
+
+    expect(first.works).toHaveLength(2);
+    expect(first.works.filter((work) => work.rating !== undefined)).toHaveLength(
+      1
+    );
+    expect(first.works.filter((work) => work.rating === undefined)).toHaveLength(
+      1
+    );
+    expect(second.works.map((work) => work.id)).toEqual(
+      first.works.map((work) => work.id)
+    );
+  });
+});

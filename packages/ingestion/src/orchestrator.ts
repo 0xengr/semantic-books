@@ -1,0 +1,569 @@
+import { createHash } from "node:crypto";
+import type { DedupedWork } from "./dedupe";
+import type {
+  GoogleBooksVolume,
+  GoogleBooksVolumesResponse,
+  GoogleBooksLookupOptions,
+} from "./google-books";
+import {
+  normalizeAuthorKey,
+  normalizeTitleKey,
+} from "./ids";
+import type {
+  CategoryCoverageEntry,
+  EnrichmentStats,
+  ManifestQuota,
+} from "./manifest";
+import {
+  normalizeGoogleBooksVolume,
+  type NormalizedWorkDraft,
+} from "./normalize";
+import {
+  CATEGORY_LABELS,
+  CATEGORY_SLUGS,
+  type CategorySlug,
+} from "./taxonomy";
+
+export interface GoogleBooksSource {
+  lookupByIsbn(
+    isbn: string,
+    options?: GoogleBooksLookupOptions
+  ): Promise<GoogleBooksVolumesResponse>;
+  lookupByTitleAuthor(
+    title: string,
+    author: string,
+    options?: GoogleBooksLookupOptions
+  ): Promise<GoogleBooksVolumesResponse>;
+}
+
+export interface QuotaConfig {
+  targetWorks: number;
+  minPerCategory: number;
+  maxCategoryShare: number;
+  maxPerCategory?: number;
+  seed: string;
+}
+
+export type ResolvedQuotaConfig = ManifestQuota;
+
+export const DEFAULT_QUOTA_CONFIG: QuotaConfig = {
+  targetWorks: 2000,
+  minPerCategory: 100,
+  maxCategoryShare: 0.12,
+  seed: "book-discovery-mvp-v1",
+};
+
+export interface QuotaSelectionResult {
+  works: DedupedWork[];
+  stats: {
+    config: ResolvedQuotaConfig;
+    categoryCoverage: CategoryCoverageEntry[];
+    uncategorized: {
+      eligibleWorks: number;
+      selectedWorks: number;
+    };
+    selectedWorks: number;
+  };
+}
+
+export interface EnrichmentResult {
+  works: DedupedWork[];
+  stats: EnrichmentStats;
+}
+
+export function resolveQuotaConfig(
+  config: Partial<QuotaConfig> = {}
+): ResolvedQuotaConfig {
+  const targetWorks =
+    config.targetWorks ?? DEFAULT_QUOTA_CONFIG.targetWorks;
+  const minPerCategory =
+    config.minPerCategory ?? DEFAULT_QUOTA_CONFIG.minPerCategory;
+  const maxCategoryShare =
+    config.maxCategoryShare ?? DEFAULT_QUOTA_CONFIG.maxCategoryShare;
+  const seed = config.seed ?? DEFAULT_QUOTA_CONFIG.seed;
+  const maxPerCategory =
+    config.maxPerCategory ??
+    Math.max(1, Math.floor(targetWorks * maxCategoryShare));
+
+  return {
+    targetWorks,
+    minPerCategory,
+    maxPerCategory,
+    maxCategoryShare,
+    seed,
+  };
+}
+
+export function selectByQuota(
+  works: readonly DedupedWork[],
+  configInput: Partial<QuotaConfig> = {}
+): QuotaSelectionResult {
+  const config = resolveQuotaConfig(configInput);
+  const buckets = new Map<CategorySlug, DedupedWork[]>(
+    CATEGORY_SLUGS.map((slug) => [slug, []])
+  );
+  const uncategorized: DedupedWork[] = [];
+
+  for (const work of works) {
+    const primary = work.categories[0];
+    if (
+      primary !== undefined &&
+      (CATEGORY_SLUGS as readonly string[]).includes(primary)
+    ) {
+      buckets.get(primary as CategorySlug)!.push(work);
+    } else {
+      uncategorized.push(work);
+    }
+  }
+
+  for (const slug of CATEGORY_SLUGS) {
+    buckets.set(slug, orderCandidates(buckets.get(slug)!, config.seed));
+  }
+  const orderedUncategorized = orderCandidates(uncategorized, config.seed);
+
+  const selected: DedupedWork[] = [];
+  const selectedIds = new Set<string>();
+  const pointers = new Map<CategorySlug, number>(
+    CATEGORY_SLUGS.map((slug) => [slug, 0])
+  );
+  const selectedCounts = new Map<CategorySlug, number>(
+    CATEGORY_SLUGS.map((slug) => [slug, 0])
+  );
+
+  const takeFromCategory = (slug: CategorySlug): boolean => {
+    if (selected.length >= config.targetWorks) {
+      return false;
+    }
+    if ((selectedCounts.get(slug) ?? 0) >= config.maxPerCategory) {
+      return false;
+    }
+    const bucket = buckets.get(slug)!;
+    let pointer = pointers.get(slug) ?? 0;
+    while (pointer < bucket.length) {
+      const work = bucket[pointer]!;
+      pointer += 1;
+      if (selectedIds.has(work.id)) {
+        continue;
+      }
+      pointers.set(slug, pointer);
+      selectedCounts.set(slug, (selectedCounts.get(slug) ?? 0) + 1);
+      selected.push(work);
+      selectedIds.add(work.id);
+      return true;
+    }
+    pointers.set(slug, pointer);
+    return false;
+  };
+
+  const floorTarget = Math.min(
+    config.minPerCategory,
+    config.maxPerCategory
+  );
+  for (const slug of CATEGORY_SLUGS) {
+    while (
+      (selectedCounts.get(slug) ?? 0) < floorTarget &&
+      selected.length < config.targetWorks
+    ) {
+      if (!takeFromCategory(slug)) {
+        break;
+      }
+    }
+  }
+
+  let added = true;
+  while (selected.length < config.targetWorks && added) {
+    added = false;
+    for (const slug of CATEGORY_SLUGS) {
+      if (selected.length >= config.targetWorks) {
+        break;
+      }
+      if (takeFromCategory(slug)) {
+        added = true;
+      }
+    }
+  }
+
+  let uncategorizedSelected = 0;
+  if (selected.length < config.targetWorks) {
+    for (const work of orderedUncategorized) {
+      if (selected.length >= config.targetWorks) {
+        break;
+      }
+      if (selectedIds.has(work.id)) {
+        continue;
+      }
+      selected.push(work);
+      selectedIds.add(work.id);
+      uncategorizedSelected += 1;
+    }
+  }
+
+  const selectedWorks = [...selected].sort((left, right) =>
+    compareStrings(left.id, right.id)
+  );
+  const categoryCoverage: CategoryCoverageEntry[] = CATEGORY_SLUGS.map(
+    (slug) => {
+      const available = buckets.get(slug)!.length;
+      const selectedCount = selectedCounts.get(slug) ?? 0;
+      return {
+        slug,
+        label: CATEGORY_LABELS[slug],
+        available,
+        selected: selectedCount,
+        shortfall: Math.max(0, config.minPerCategory - selectedCount),
+      };
+    }
+  );
+
+  return {
+    works: selectedWorks,
+    stats: {
+      config,
+      categoryCoverage,
+      uncategorized: {
+        eligibleWorks: uncategorized.length,
+        selectedWorks: uncategorizedSelected,
+      },
+      selectedWorks: selectedWorks.length,
+    },
+  };
+}
+
+export async function enrichWorksWithGoogleBooks(
+  works: readonly DedupedWork[],
+  googleBooks: GoogleBooksSource
+): Promise<EnrichmentResult> {
+  const results: DedupedWork[] = [];
+  const stats: EnrichmentStats = {
+    matchedByIsbn: 0,
+    matchedByTitleAuthor: 0,
+    weakMatchesRejected: 0,
+    notMatched: 0,
+  };
+
+  for (const work of works) {
+    let selected:
+      | {
+          draft: NormalizedWorkDraft;
+          method: "isbn" | "title_author";
+        }
+      | undefined;
+    let rejectedWeakMatch = false;
+
+    const isbnCandidates: string[] = [];
+    const firstIsbn13 = work.isbn13.find((value) => value.trim() !== "");
+    if (firstIsbn13 !== undefined) {
+      isbnCandidates.push(firstIsbn13.trim());
+    }
+    const firstIsbn10 = work.isbn10.find((value) => value.trim() !== "");
+    if (
+      firstIsbn10 !== undefined &&
+      !isbnCandidates.includes(firstIsbn10.trim())
+    ) {
+      isbnCandidates.push(firstIsbn10.trim());
+    }
+
+    for (const isbn of isbnCandidates) {
+      const response = await googleBooks.lookupByIsbn(isbn);
+      const items = response.items ?? [];
+      const match = findStrongGoogleBooksMatch(work, items);
+      if (match !== undefined) {
+        selected = { draft: match, method: "isbn" };
+        break;
+      }
+      if (items.length > 0) {
+        rejectedWeakMatch = true;
+      }
+    }
+
+    if (
+      selected === undefined &&
+      work.title.trim() !== "" &&
+      (work.authors[0]?.trim() ?? "") !== ""
+    ) {
+      const response = await googleBooks.lookupByTitleAuthor(
+        work.title,
+        work.authors[0]!
+      );
+      const items = response.items ?? [];
+      const match = findStrongGoogleBooksMatch(work, items);
+      if (match !== undefined) {
+        selected = { draft: match, method: "title_author" };
+      } else if (items.length > 0) {
+        rejectedWeakMatch = true;
+      }
+    }
+
+    if (rejectedWeakMatch) {
+      stats.weakMatchesRejected += 1;
+    }
+
+    if (selected === undefined) {
+      stats.notMatched += 1;
+      results.push(work);
+      continue;
+    }
+
+    if (selected.method === "isbn") {
+      stats.matchedByIsbn += 1;
+    } else {
+      stats.matchedByTitleAuthor += 1;
+    }
+    results.push(applyGoogleBooksEnrichment(work, selected.draft));
+  }
+
+  return { works: results, stats };
+}
+
+function findStrongGoogleBooksMatch(
+  work: DedupedWork,
+  items: readonly GoogleBooksVolume[]
+): NormalizedWorkDraft | undefined {
+  for (const volume of items) {
+    const draft = normalizeGoogleBooksVolume(volume);
+    if (isStrongGoogleBooksMatch(work, draft)) {
+      return draft;
+    }
+  }
+  return undefined;
+}
+
+function isStrongGoogleBooksMatch(
+  work: DedupedWork,
+  googleDraft: NormalizedWorkDraft
+): boolean {
+  const workTitle = normalizeTitleKey(work.title);
+  const googleTitle = normalizeTitleKey(googleDraft.title);
+  if (workTitle === "" || googleTitle === "" || workTitle !== googleTitle) {
+    return false;
+  }
+
+  const workAuthors = new Set(
+    work.authors
+      .map((author) => normalizeAuthorKey(author))
+      .filter((key) => key !== "")
+  );
+  if (workAuthors.size === 0) {
+    return false;
+  }
+  const googleAuthors = googleDraft.authors
+    .map((author) => normalizeAuthorKey(author))
+    .filter((key) => key !== "");
+  return googleAuthors.some((author) => workAuthors.has(author));
+}
+
+function applyGoogleBooksEnrichment(
+  work: DedupedWork,
+  googleDraft: NormalizedWorkDraft
+): DedupedWork {
+  const contributedFields: string[] = [];
+
+  let description = work.description;
+  if (
+    description.trim() === "" &&
+    googleDraft.description.trim() !== ""
+  ) {
+    description = googleDraft.description;
+    contributedFields.push("description");
+  }
+
+  let categories = work.categories;
+  if (categories.length === 0 && googleDraft.categories.length > 0) {
+    categories = googleDraft.categories.slice(0, 3);
+    contributedFields.push("categories");
+  }
+
+  let subjects = work.subjects;
+  if (subjects.length === 0 && googleDraft.subjects.length > 0) {
+    subjects = googleDraft.subjects;
+    contributedFields.push("subjects");
+  }
+
+  let keywords = work.keywords;
+  if (keywords.length === 0 && googleDraft.keywords.length > 0) {
+    keywords = googleDraft.keywords;
+    contributedFields.push("keywords");
+  }
+
+  let publisher = work.publisher;
+  if (
+    (publisher === undefined || publisher.trim() === "") &&
+    googleDraft.publisher !== undefined
+  ) {
+    publisher = googleDraft.publisher;
+    contributedFields.push("publisher");
+  }
+
+  let publishedDate = work.publishedDate;
+  if (
+    (publishedDate === undefined || publishedDate.trim() === "") &&
+    googleDraft.publishedDate !== undefined
+  ) {
+    publishedDate = googleDraft.publishedDate;
+    contributedFields.push("publishedDate");
+  }
+
+  let publishedYear = work.publishedYear;
+  if (publishedYear === undefined && googleDraft.publishedYear !== undefined) {
+    publishedYear = googleDraft.publishedYear;
+    contributedFields.push("publishedYear");
+  }
+
+  let isbn10 = work.isbn10;
+  if (isbn10.length === 0 && googleDraft.isbn10.length > 0) {
+    isbn10 = googleDraft.isbn10;
+    contributedFields.push("isbn10");
+  }
+
+  let isbn13 = work.isbn13;
+  if (isbn13.length === 0 && googleDraft.isbn13.length > 0) {
+    isbn13 = googleDraft.isbn13;
+    contributedFields.push("isbn13");
+  }
+
+  let language = work.language;
+  if (
+    language.trim() === "" &&
+    googleDraft.language.trim() !== ""
+  ) {
+    language = googleDraft.language;
+    contributedFields.push("language");
+  }
+
+  let coverUrl = work.coverUrl;
+  if (
+    (coverUrl === undefined || coverUrl.trim() === "") &&
+    googleDraft.coverUrl !== undefined
+  ) {
+    coverUrl = googleDraft.coverUrl;
+    contributedFields.push("coverUrl");
+  }
+
+  let rating = work.rating;
+  if (googleDraft.rating !== undefined) {
+    rating = googleDraft.rating;
+    contributedFields.push("rating");
+  }
+
+  let ratingsCount = work.ratingsCount;
+  if (googleDraft.ratingsCount !== undefined) {
+    ratingsCount = googleDraft.ratingsCount;
+    contributedFields.push("ratingsCount");
+  }
+
+  const identifiers = { ...work.identifiers };
+  if (
+    identifiers.googleBooksId === undefined &&
+    googleDraft.identifiers.googleBooksId !== undefined
+  ) {
+    identifiers.googleBooksId = googleDraft.identifiers.googleBooksId;
+    contributedFields.push("googleBooksId");
+  }
+
+  const provenance = [...work.provenance];
+  if (contributedFields.length > 0) {
+    const googleProvenance = googleDraft.provenance.find(
+      (entry) => entry.source === "google_books"
+    );
+    const sourceId =
+      identifiers.googleBooksId ?? googleProvenance?.sourceId;
+    if (sourceId !== undefined) {
+      const sourceUrl =
+        googleProvenance?.sourceUrl ?? googleDraft.sourceUrl;
+      provenance.push({
+        source: "google_books",
+        sourceId,
+        ...(sourceUrl !== undefined ? { sourceUrl } : {}),
+        ...(googleProvenance?.license !== undefined
+          ? { license: googleProvenance.license }
+          : {}),
+        ...(googleProvenance?.attribution !== undefined
+          ? { attribution: googleProvenance.attribution }
+          : {}),
+        fields: contributedFields,
+      });
+    }
+  }
+
+  return {
+    ...work,
+    description,
+    categories,
+    subjects,
+    keywords,
+    publisher,
+    publishedDate,
+    publishedYear,
+    isbn10,
+    isbn13,
+    language,
+    coverUrl,
+    rating,
+    ratingsCount,
+    identifiers,
+    provenance,
+  };
+}
+
+function orderCandidates(
+  works: readonly DedupedWork[],
+  seed: string
+): DedupedWork[] {
+  const rated: DedupedWork[] = [];
+  const midList: DedupedWork[] = [];
+  for (const work of works) {
+    if (hasRatingSignal(work)) {
+      rated.push(work);
+    } else {
+      midList.push(work);
+    }
+  }
+
+  const sortCandidates = (list: readonly DedupedWork[]): DedupedWork[] =>
+    [...list].sort((left, right) => {
+      const leftHash = selectionHash(seed, left.id);
+      const rightHash = selectionHash(seed, right.id);
+      if (leftHash !== rightHash) {
+        return compareStrings(leftHash, rightHash);
+      }
+      return compareStrings(left.id, right.id);
+    });
+
+  const ratedSorted = sortCandidates(rated);
+  const midListSorted = sortCandidates(midList);
+  const result: DedupedWork[] = [];
+  let ratedIndex = 0;
+  let midListIndex = 0;
+  while (
+    ratedIndex < ratedSorted.length ||
+    midListIndex < midListSorted.length
+  ) {
+    if (ratedIndex < ratedSorted.length) {
+      result.push(ratedSorted[ratedIndex]!);
+      ratedIndex += 1;
+    }
+    if (midListIndex < midListSorted.length) {
+      result.push(midListSorted[midListIndex]!);
+      midListIndex += 1;
+    }
+  }
+  return result;
+}
+
+function hasRatingSignal(work: DedupedWork): boolean {
+  return work.rating !== undefined && (work.ratingsCount ?? 0) > 0;
+}
+
+function selectionHash(seed: string, id: string): string {
+  return createHash("sha256").update(`${seed}\u0000${id}`).digest("hex");
+}
+
+function compareStrings(left: string, right: string): number {
+  if (left < right) {
+    return -1;
+  }
+  if (left > right) {
+    return 1;
+  }
+  return 0;
+}
