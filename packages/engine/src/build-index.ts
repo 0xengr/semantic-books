@@ -9,6 +9,7 @@ import {
   type EmbeddingProvider,
 } from "@semantic-books/embeddings";
 import type { Work } from "@semantic-books/schemas";
+import { normalizeTitle } from "./query-normalize";
 import { BookRepository } from "./repository";
 import { createBookRow, type BookRow } from "./schema";
 
@@ -76,12 +77,7 @@ const STORED_WORK_FIELDS = [
 ] as const satisfies readonly (keyof BookRow)[];
 
 export function normalizeTitleForIndex(title: string): string {
-  return title
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
+  return normalizeTitle(title);
 }
 
 export async function buildIndex(
