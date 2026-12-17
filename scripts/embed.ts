@@ -1,11 +1,14 @@
 #!/usr/bin/env bun
-import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import {
   DEFAULT_EMBEDDING_BATCH_SIZE,
   OpenCodeGoEmbeddingProvider,
   type EmbeddingProvider,
 } from "../packages/embeddings/src/index";
 import {
+  BookRepository,
   buildIndex,
   type BuildIndexResult,
 } from "../packages/engine/src/index";
@@ -26,6 +29,103 @@ export interface EmbedCliDependencies {
 export interface EmbedCliResult extends BuildIndexResult {
   snapshotPath: string;
   dbPath: string;
+  manifestPath: string;
+}
+
+export interface EmbeddingManifest {
+  schemaVersion: 1;
+  snapshotPath: string;
+  counts: {
+    works: number;
+    storedRows: number;
+    embeddedWorks: number;
+  };
+  modelId: string;
+  dimensions: number;
+  documentTemplateVersion: string;
+  queryTemplateVersion: string;
+  checksums: {
+    algorithm: "sha256";
+    booksJsonSha256: string;
+    embeddingInputHashesSha256: string;
+  };
+}
+
+export interface WriteEmbeddingManifestInput {
+  snapshotPath: string;
+  manifestPath: string;
+  dbPath: string;
+  expectedWorks: number;
+  result: BuildIndexResult;
+}
+
+export async function writeEmbeddingManifest(
+  input: WriteEmbeddingManifestInput
+): Promise<EmbeddingManifest> {
+  const repository = await BookRepository.openExisting({
+    dbPath: input.dbPath,
+    dimensions: input.result.dimensions,
+  });
+  if (!repository) {
+    throw new Error(
+      `Cannot write embedding manifest: no index exists at ${input.dbPath}`
+    );
+  }
+
+  let rows;
+  try {
+    rows = await repository.query();
+  } finally {
+    repository.close();
+  }
+  if (rows.length !== input.expectedWorks) {
+    throw new Error(
+      `Embedding manifest row count ${rows.length} does not match snapshot work count ${input.expectedWorks}`
+    );
+  }
+
+  const snapshotBytes = await readFile(input.snapshotPath);
+  const booksJsonSha256 = createHash("sha256")
+    .update(snapshotBytes)
+    .digest("hex");
+  const embeddingInputHashesSha256 = createHash("sha256")
+    .update(
+      rows
+        .map((row) => `${row.id}:${row.embeddingInputHash}`)
+        .sort()
+        .join("\n")
+    )
+    .digest("hex");
+  const embeddedWorks = rows.filter(
+    (row) =>
+      row.embedding.length === input.result.dimensions &&
+      row.embeddingInputHash.trim() !== ""
+  ).length;
+
+  const manifest: EmbeddingManifest = {
+    schemaVersion: 1,
+    snapshotPath: input.snapshotPath,
+    counts: {
+      works: input.expectedWorks,
+      storedRows: rows.length,
+      embeddedWorks,
+    },
+    modelId: input.result.modelId,
+    dimensions: input.result.dimensions,
+    documentTemplateVersion: input.result.documentTemplateVersion,
+    queryTemplateVersion: input.result.queryTemplateVersion,
+    checksums: {
+      algorithm: "sha256",
+      booksJsonSha256,
+      embeddingInputHashesSha256,
+    },
+  };
+  await writeFile(
+    input.manifestPath,
+    `${JSON.stringify(manifest, null, 2)}\n`,
+    "utf8"
+  );
+  return manifest;
 }
 
 export function parseEmbedCliArgs(argv: readonly string[]): EmbedCliArgs {
@@ -138,10 +238,22 @@ export async function runEmbedCli(
     batchSize: args.batchSize,
     ...(dependencies.now !== undefined ? { now: dependencies.now } : {}),
   });
+  const manifestPath = join(
+    dirname(args.snapshotPath),
+    "embedding-manifest.json"
+  );
+  await writeEmbeddingManifest({
+    snapshotPath: args.snapshotPath,
+    manifestPath,
+    dbPath: args.dbPath,
+    expectedWorks: works.length,
+    result,
+  });
   const output: EmbedCliResult = {
     ...result,
     snapshotPath: args.snapshotPath,
     dbPath: args.dbPath,
+    manifestPath,
   };
   const writeStdout =
     dependencies.stdout ??

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { EmbeddingProvider } from "../packages/embeddings/src/index";
@@ -104,13 +105,45 @@ describe("embed CLI", () => {
       expect(first.embedded).toBe(2);
       expect(first.rowsWritten).toBe(2);
       expect(fake.calls).toBe(1);
+      const manifestPath = join(dir, "embedding-manifest.json");
       expect(JSON.parse(outputs[0]!)).toMatchObject({
         embedded: 2,
         snapshotPath,
         dbPath,
+        manifestPath,
         modelId: "fake-embedding-8b",
         dimensions: 4,
       });
+
+      const manifestText = await readFile(manifestPath, "utf8");
+      const manifest = JSON.parse(manifestText) as {
+        schemaVersion: number;
+        snapshotPath: string;
+        counts: Record<string, number>;
+        modelId: string;
+        dimensions: number;
+        documentTemplateVersion: string;
+        queryTemplateVersion: string;
+        checksums: Record<string, string>;
+      };
+      expect(manifest.schemaVersion).toBe(1);
+      expect(manifest.snapshotPath).toBe(snapshotPath);
+      expect(manifest.counts).toEqual({
+        works: 2,
+        storedRows: 2,
+        embeddedWorks: 2,
+      });
+      expect(manifest.modelId).toBe("fake-embedding-8b");
+      expect(manifest.dimensions).toBe(4);
+      expect(manifest.documentTemplateVersion).toBe("doc-v1");
+      expect(manifest.queryTemplateVersion).toBe("query-v1");
+      expect(manifest.checksums.algorithm).toBe("sha256");
+      expect(manifest.checksums.booksJsonSha256).toBe(
+        createHash("sha256").update(await readFile(snapshotPath)).digest("hex")
+      );
+      expect(manifest.checksums.embeddingInputHashesSha256).toMatch(
+        /^[0-9a-f]{64}$/
+      );
 
       const second = await runEmbedCli(
         ["--snapshot", snapshotPath, "--db-path", dbPath],
@@ -126,6 +159,7 @@ describe("embed CLI", () => {
         skipped: 2,
         rowsWritten: 0,
       });
+      expect(await readFile(manifestPath, "utf8")).toBe(manifestText);
 
       const repository = await BookRepository.openExisting({ dbPath });
       expect(await repository?.countRows()).toBe(2);
