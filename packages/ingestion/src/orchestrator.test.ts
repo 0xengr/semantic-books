@@ -13,12 +13,21 @@ import {
   writeSnapshotAtomically,
   type IngestionManifestBase,
 } from "./manifest";
+import type {
+  OpenLibraryEdition,
+  OpenLibrarySearchDoc,
+  OpenLibraryWork,
+} from "./open-library";
 import {
+  DEFAULT_INGESTION_QUERY_PLAN,
   DEFAULT_QUOTA_CONFIG,
   enrichWorksWithGoogleBooks,
+  ingestCatalog,
   resolveQuotaConfig,
   selectByQuota,
   type GoogleBooksSource,
+  type OpenLibrarySource,
+  type QueryPlanEntry,
 } from "./orchestrator";
 
 async function createTempDir(): Promise<string> {
@@ -576,5 +585,362 @@ describe("quota selection", () => {
     expect(second.works.map((work) => work.id)).toEqual(
       first.works.map((work) => work.id)
     );
+  });
+});
+
+function createOrchestratorFakeSources(): {
+  openLibrary: OpenLibrarySource;
+  googleBooks: GoogleBooksSource;
+  calls: {
+    searches: Array<{ subject?: string; q?: string; limit?: number }>;
+    detailWorkIds: string[];
+    googleByIsbn: string[];
+    googleByTitleAuthor: Array<{ title: string; author: string }>;
+  };
+} {
+  const searchDocsBySubject: Record<string, OpenLibrarySearchDoc[]> = {
+    Science: [
+      {
+        key: "/works/OL1W",
+        title: "Data Book",
+        author_name: ["Author One"],
+        subject: ["Science"],
+        first_publish_year: 2020,
+        isbn: ["9780131103627"],
+        ratings_average: 3.5,
+        ratings_count: 10,
+      },
+      {
+        key: "/works/OL2W",
+        title: "No Author Book",
+        subject: ["Science"],
+        first_publish_year: 2021,
+      },
+    ],
+    Technology: [
+      {
+        key: "/works/OL3W",
+        title: "Computing Book",
+        author_name: ["Author Three"],
+        subject: ["Technology"],
+        first_publish_year: 2019,
+      },
+      {
+        key: "/works/OL2W",
+        title: "No Author Book",
+        subject: ["Science"],
+        first_publish_year: 2021,
+      },
+    ],
+  };
+  const works: Record<string, OpenLibraryWork> = {
+    OL1W: {
+      key: "/works/OL1W",
+      title: "Data Book",
+      description: "OL description",
+      subjects: ["Science"],
+      first_publish_date: "2020",
+      authors: [{ author: { key: "/authors/OL1A" } }],
+    },
+    OL2W: {
+      key: "/works/OL2W",
+      title: "No Author Book",
+      description: "No author work description",
+      subjects: ["Science"],
+      first_publish_date: "2021",
+    },
+    OL3W: {
+      key: "/works/OL3W",
+      title: "Computing Book",
+      subjects: ["Technology"],
+      first_publish_date: "2019",
+    },
+  };
+  const editions: Record<string, OpenLibraryEdition[]> = {
+    OL1W: [
+      {
+        key: "/books/OL1M",
+        title: "Data Book Edition",
+        isbn_13: ["9780131103627"],
+        publish_date: "2020",
+        works: [{ key: "/works/OL1W" }],
+        languages: [{ key: "/languages/eng" }],
+      },
+    ],
+  };
+  const calls = {
+    searches: [] as Array<{ subject?: string; q?: string; limit?: number }>,
+    detailWorkIds: [] as string[],
+    googleByIsbn: [] as string[],
+    googleByTitleAuthor: [] as Array<{ title: string; author: string }>,
+  };
+
+  const openLibrary: OpenLibrarySource = {
+    async searchWorks(params) {
+      calls.searches.push({
+        subject: params.subject,
+        q: params.q,
+        limit: params.limit,
+      });
+      const key = params.subject ?? params.q ?? "";
+      const docs = searchDocsBySubject[key] ?? [];
+      return { numFound: docs.length, start: 0, docs };
+    },
+    async getWork(workId) {
+      calls.detailWorkIds.push(workId);
+      const work = works[workId];
+      if (work === undefined) {
+        throw new Error(`Missing fake work ${workId}`);
+      }
+      return work;
+    },
+    async getWorkEditions(workId) {
+      return { entries: editions[workId] ?? [] };
+    },
+  };
+
+  const googleByIsbn: Record<string, GoogleBooksVolume[]> = {
+    "9780131103627": [
+      {
+        id: "gb-1",
+        volumeInfo: {
+          title: "data book!",
+          authors: ["author one"],
+          description: "Google should not overwrite OL description.",
+          categories: ["Philosophy"],
+          publisher: "Google Press",
+          publishedDate: "2020-05-01",
+          imageLinks: { thumbnail: "http://books.google.com/data.jpg" },
+          industryIdentifiers: [
+            { type: "ISBN_13", identifier: "9780131103627" },
+          ],
+          averageRating: 4.8,
+          ratingsCount: 500,
+          language: "en",
+          canonicalVolumeLink:
+            "https://books.google.com/books/about/Data.html?id=gb-1",
+        },
+      },
+    ],
+  };
+  const googleByTitleAuthor: Record<string, GoogleBooksVolume[]> = {
+    "Computing Book|Author Three": [
+      {
+        id: "gb-3",
+        volumeInfo: {
+          title: "Computing Book",
+          authors: ["Author Three"],
+          description: "Filled by Google",
+          categories: ["Technology"],
+          publisher: "Google Press",
+          publishedDate: "2019",
+          imageLinks: { thumbnail: "http://books.google.com/computing.jpg" },
+          averageRating: 4.5,
+          ratingsCount: 100,
+          language: "en",
+          infoLink: "https://books.google.com/books?id=gb-3",
+        },
+      },
+    ],
+  };
+
+  const googleBooks: GoogleBooksSource = {
+    async lookupByIsbn(isbn) {
+      calls.googleByIsbn.push(isbn);
+      const items = googleByIsbn[isbn] ?? [];
+      return { totalItems: items.length, items };
+    },
+    async lookupByTitleAuthor(title, author) {
+      calls.googleByTitleAuthor.push({ title, author });
+      const items = googleByTitleAuthor[`${title}|${author}`] ?? [];
+      return { totalItems: items.length, items };
+    },
+  };
+
+  return { openLibrary, googleBooks, calls };
+}
+
+describe("ingestCatalog orchestration", () => {
+  test("composes discovery, detail fetch, normalization, dedupe, enrichment, eligibility, and quotas deterministically", async () => {
+    const queryPlan: QueryPlanEntry[] = [
+      { category: "science", subject: "Science", limit: 2 },
+      { category: "technology", subject: "Technology", limit: 2 },
+    ];
+    const options = {
+      queryPlan,
+      quota: {
+        targetWorks: 3,
+        minPerCategory: 1,
+        maxPerCategory: 2,
+        maxCategoryShare: 0.5,
+        seed: "orch-seed",
+      },
+      timestamp: "2026-12-17T00:00:00.000Z",
+    };
+
+    const firstSources = createOrchestratorFakeSources();
+    const first = await ingestCatalog({
+      openLibrary: firstSources.openLibrary,
+      googleBooks: firstSources.googleBooks,
+      ...options,
+    });
+
+    expect(first.manifest).toMatchObject({
+      schemaVersion: 1,
+      generatedAt: "2026-12-17T00:00:00.000Z",
+      queryPlan,
+      quota: {
+        targetWorks: 3,
+        minPerCategory: 1,
+        maxPerCategory: 2,
+        maxCategoryShare: 0.5,
+        seed: "orch-seed",
+      },
+      counts: {
+        discovered: 4,
+        detailRecords: 3,
+        dedupedWorks: 3,
+        eligibleWorks: 2,
+        rejectedWorks: 1,
+        selectedWorks: 2,
+      },
+      dedupe: {
+        inputRecords: 3,
+        outputWorks: 3,
+        mergedRecords: 0,
+        matchesByLevel: {
+          isbn13: 0,
+          isbn10: 0,
+          open_library_work_id: 0,
+          title_author: 0,
+        },
+        conflictsRejected: 0,
+      },
+      enrichment: {
+        matchedByIsbn: 1,
+        matchedByTitleAuthor: 1,
+        weakMatchesRejected: 0,
+        notMatched: 1,
+      },
+      eligibilityRejections: {
+        total: 1,
+        byReason: {
+          missing_title: 0,
+          missing_author: 1,
+          missing_description: 0,
+          missing_category_or_subject: 0,
+        },
+        items: [
+          {
+            workId: "ol-OL2W",
+            title: "No Author Book",
+            reasons: ["missing_author"],
+          },
+        ],
+      },
+      provenance: {
+        worksByPrimarySource: { open_library: 2, google_books: 0 },
+        provenanceEntriesBySource: { open_library: 2, google_books: 2 },
+        googleEnrichedWorks: 2,
+      },
+      uncategorized: { eligibleWorks: 0, selectedWorks: 0 },
+    });
+    expect(first.manifest.categoryCoverage).toHaveLength(15);
+    const coverage = Object.fromEntries(
+      first.manifest.categoryCoverage.map((entry) => [entry.slug, entry])
+    );
+    expect(coverage.science).toMatchObject({
+      available: 1,
+      selected: 1,
+      shortfall: 0,
+    });
+    expect(coverage.technology).toMatchObject({
+      available: 1,
+      selected: 1,
+      shortfall: 0,
+    });
+    expect(coverage.fiction).toMatchObject({
+      available: 0,
+      selected: 0,
+      shortfall: 1,
+    });
+
+    expect(firstSources.calls.searches).toEqual([
+      { subject: "Science", q: undefined, limit: 2 },
+      { subject: "Technology", q: undefined, limit: 2 },
+    ]);
+    expect(firstSources.calls.detailWorkIds).toEqual([
+      "OL1W",
+      "OL2W",
+      "OL3W",
+    ]);
+    expect(firstSources.calls.googleByIsbn).toEqual(["9780131103627"]);
+    expect(firstSources.calls.googleByTitleAuthor).toEqual([
+      { title: "Computing Book", author: "Author Three" },
+    ]);
+
+    expect(first.works.map((work) => work.id)).toEqual([
+      "ol-OL1W",
+      "ol-OL3W",
+    ]);
+    expect(first.works[0]).toMatchObject({
+      id: "ol-OL1W",
+      title: "Data Book",
+      authors: ["Author One"],
+      description: "OL description",
+      categories: ["science"],
+      publisher: "Google Press",
+      publishedDate: "2020",
+      publishedYear: 2020,
+      coverUrl: "https://books.google.com/data.jpg",
+      rating: 4.8,
+      ratingsCount: 500,
+      language: "en",
+      source: "open_library",
+      identifiers: { openLibraryWorkId: "OL1W", googleBooksId: "gb-1" },
+      createdAt: "2026-12-17T00:00:00.000Z",
+      updatedAt: "2026-12-17T00:00:00.000Z",
+    });
+    expect(first.works[0]?.editions.map((edition) => edition.editionId)).toEqual(
+      ["OL1M"]
+    );
+    expect(first.works[0]?.provenance.map((entry) => entry.source)).toEqual([
+      "open_library",
+      "google_books",
+    ]);
+    expect(first.works[1]).toMatchObject({
+      id: "ol-OL3W",
+      title: "Computing Book",
+      authors: ["Author Three"],
+      description: "Filled by Google",
+      categories: ["technology"],
+      publisher: "Google Press",
+      coverUrl: "https://books.google.com/computing.jpg",
+      rating: 4.5,
+      ratingsCount: 100,
+      identifiers: { openLibraryWorkId: "OL3W", googleBooksId: "gb-3" },
+      createdAt: "2026-12-17T00:00:00.000Z",
+      updatedAt: "2026-12-17T00:00:00.000Z",
+    });
+
+    const secondSources = createOrchestratorFakeSources();
+    const second = await ingestCatalog({
+      openLibrary: secondSources.openLibrary,
+      googleBooks: secondSources.googleBooks,
+      ...options,
+    });
+    expect(second).toEqual(first);
+  });
+
+  test("defines a deterministic default query plan covering all 15 categories", () => {
+    expect(DEFAULT_INGESTION_QUERY_PLAN).toHaveLength(15);
+    expect(new Set(DEFAULT_INGESTION_QUERY_PLAN.map((entry) => entry.category)).size).toBe(
+      15
+    );
+    expect(
+      DEFAULT_INGESTION_QUERY_PLAN.every(
+        (entry) => (entry.subject?.trim() ?? "") !== "" && entry.limit > 0
+      )
+    ).toBe(true);
   });
 });

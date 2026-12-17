@@ -1,5 +1,11 @@
 import { createHash } from "node:crypto";
-import type { DedupedWork } from "./dedupe";
+import { WorkSchema, type SourceName, type Work } from "@semantic-books/schemas";
+import { dedupeWorks, type DedupedWork } from "./dedupe";
+import {
+  ELIGIBILITY_FAILURE_REASONS,
+  checkEligibility,
+  type EligibilityFailure,
+} from "./eligibility";
 import type {
   GoogleBooksVolume,
   GoogleBooksVolumesResponse,
@@ -7,17 +13,32 @@ import type {
 } from "./google-books";
 import {
   normalizeAuthorKey,
+  normalizeOpenLibraryWorkId,
   normalizeTitleKey,
 } from "./ids";
 import type {
   CategoryCoverageEntry,
+  EligibilityRejectionEntry,
   EnrichmentStats,
+  IngestionManifestBase,
   ManifestQuota,
+  QueryPlanManifestEntry,
+  SourceProvenanceSummary,
 } from "./manifest";
 import {
   normalizeGoogleBooksVolume,
+  normalizeOpenLibraryRecord,
   type NormalizedWorkDraft,
 } from "./normalize";
+import type {
+  OpenLibraryEdition,
+  OpenLibraryEditionsParams,
+  OpenLibraryEditionsResponse,
+  OpenLibrarySearchDoc,
+  OpenLibrarySearchParams,
+  OpenLibrarySearchResponse,
+  OpenLibraryWork,
+} from "./open-library";
 import {
   CATEGORY_LABELS,
   CATEGORY_SLUGS,
@@ -566,4 +587,295 @@ function compareStrings(left: string, right: string): number {
     return 1;
   }
   return 0;
+}
+
+export const DEFAULT_SNAPSHOT_TIMESTAMP = "1970-01-01T00:00:00.000Z";
+export const DEFAULT_DISCOVERY_LIMIT = 150;
+export const DEFAULT_EDITIONS_LIMIT = 50;
+
+export interface QueryPlanEntry {
+  category: CategorySlug;
+  subject?: string;
+  q?: string;
+  limit: number;
+}
+
+export const DEFAULT_INGESTION_QUERY_PLAN: readonly QueryPlanEntry[] =
+  CATEGORY_SLUGS.map((category) => ({
+    category,
+    subject: CATEGORY_LABELS[category],
+    limit: DEFAULT_DISCOVERY_LIMIT,
+  }));
+
+export interface OpenLibrarySource {
+  searchWorks(
+    params: OpenLibrarySearchParams
+  ): Promise<OpenLibrarySearchResponse>;
+  getWork(workId: string): Promise<OpenLibraryWork>;
+  getWorkEditions?(
+    workId: string,
+    params?: OpenLibraryEditionsParams
+  ): Promise<OpenLibraryEditionsResponse>;
+}
+
+export interface IngestCatalogOptions {
+  openLibrary: OpenLibrarySource;
+  googleBooks: GoogleBooksSource;
+  queryPlan?: readonly QueryPlanEntry[];
+  quota?: Partial<QuotaConfig>;
+  timestamp?: string;
+}
+
+export interface IngestionRunResult {
+  works: Work[];
+  manifest: IngestionManifestBase;
+}
+
+export async function ingestCatalog(
+  options: IngestCatalogOptions
+): Promise<IngestionRunResult> {
+  const queryPlan = options.queryPlan ?? DEFAULT_INGESTION_QUERY_PLAN;
+  const searchDocsByWorkId = new Map<string, OpenLibrarySearchDoc>();
+  let discovered = 0;
+
+  for (const entry of queryPlan) {
+    const params: OpenLibrarySearchParams = { limit: entry.limit };
+    if (entry.subject?.trim()) {
+      params.subject = entry.subject.trim();
+    }
+    if (entry.q?.trim()) {
+      params.q = entry.q.trim();
+    }
+    if (params.subject === undefined && params.q === undefined) {
+      throw new Error(
+        `Query plan entry for ${entry.category} requires subject or q`
+      );
+    }
+
+    const response = await options.openLibrary.searchWorks(params);
+    const docs = response.docs ?? [];
+    discovered += docs.length;
+    for (const doc of docs) {
+      const workId = normalizeOpenLibraryWorkId(doc.key ?? "");
+      if (workId === undefined) {
+        continue;
+      }
+      if (!searchDocsByWorkId.has(workId)) {
+        searchDocsByWorkId.set(workId, doc);
+      }
+    }
+  }
+
+  const drafts: NormalizedWorkDraft[] = [];
+  for (const [workId, searchDoc] of searchDocsByWorkId) {
+    const work = await options.openLibrary.getWork(workId);
+    const editionsResponse = await options.openLibrary.getWorkEditions?.(
+      workId,
+      { limit: DEFAULT_EDITIONS_LIMIT }
+    );
+    const editions: readonly OpenLibraryEdition[] =
+      editionsResponse?.entries ?? [];
+    drafts.push(
+      normalizeOpenLibraryRecord({
+        search: searchDoc,
+        work,
+        editions,
+      })
+    );
+  }
+
+  const dedupe = dedupeWorks(drafts);
+  const enrichment = await enrichWorksWithGoogleBooks(
+    dedupe.works,
+    options.googleBooks
+  );
+
+  const byReason = Object.fromEntries(
+    ELIGIBILITY_FAILURE_REASONS.map((reason) => [reason, 0])
+  ) as Record<EligibilityFailure, number>;
+  const rejectionItems: EligibilityRejectionEntry[] = [];
+  const eligibleWorks: DedupedWork[] = [];
+
+  for (const work of enrichment.works) {
+    const result = checkEligibility({
+      title: work.title,
+      authors: work.authors,
+      description: work.description,
+      categories: work.categories,
+      subjects: work.subjects,
+    });
+    if (result.eligible) {
+      eligibleWorks.push(work);
+      continue;
+    }
+    for (const reason of result.failures) {
+      byReason[reason] += 1;
+    }
+    rejectionItems.push({
+      workId: work.id,
+      title: work.title,
+      reasons: [...result.failures],
+    });
+  }
+  rejectionItems.sort(
+    (left, right) =>
+      compareStrings(left.workId, right.workId) ||
+      compareStrings(left.title, right.title)
+  );
+
+  const selection = selectByQuota(eligibleWorks, options.quota);
+  const timestamp = normalizeTimestamp(
+    options.timestamp ?? DEFAULT_SNAPSHOT_TIMESTAMP
+  );
+  const works: Work[] = selection.works.map((work) =>
+    WorkSchema.parse({
+      ...work,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    })
+  );
+
+  const queryPlanManifest: QueryPlanManifestEntry[] = queryPlan.map(
+    (entry) => ({
+      category: entry.category,
+      ...(entry.subject !== undefined ? { subject: entry.subject } : {}),
+      ...(entry.q !== undefined ? { q: entry.q } : {}),
+      limit: entry.limit,
+    })
+  );
+
+  const manifest: IngestionManifestBase = {
+    schemaVersion: 1,
+    generatedAt: timestamp,
+    queryPlan: queryPlanManifest,
+    quota: selection.stats.config,
+    counts: {
+      discovered,
+      detailRecords: drafts.length,
+      dedupedWorks: dedupe.works.length,
+      eligibleWorks: eligibleWorks.length,
+      rejectedWorks: rejectionItems.length,
+      selectedWorks: works.length,
+    },
+    dedupe: dedupe.stats,
+    enrichment: enrichment.stats,
+    eligibilityRejections: {
+      total: rejectionItems.length,
+      byReason,
+      items: rejectionItems,
+    },
+    categoryCoverage: selection.stats.categoryCoverage,
+    provenance: summarizeProvenance(works),
+    uncategorized: {
+      eligibleWorks: selection.stats.uncategorized.eligibleWorks,
+      selectedWorks: selection.stats.uncategorized.selectedWorks,
+    },
+  };
+
+  return { works, manifest };
+}
+
+export interface IngestionFixtureData {
+  searches?: Record<string, OpenLibrarySearchDoc[]>;
+  works?: Record<string, OpenLibraryWork>;
+  editions?: Record<string, OpenLibraryEdition[]>;
+  googleBooks?: {
+    byIsbn?: Record<string, GoogleBooksVolume[]>;
+    byTitleAuthor?: Record<string, GoogleBooksVolume[]>;
+  };
+}
+
+export function createFixtureSources(fixture: IngestionFixtureData): {
+  openLibrary: OpenLibrarySource;
+  googleBooks: GoogleBooksSource;
+} {
+  const openLibrary: OpenLibrarySource = {
+    async searchWorks(params) {
+      const key = params.subject ?? params.q ?? "";
+      const docs = fixture.searches?.[key] ?? [];
+      return { numFound: docs.length, start: 0, docs };
+    },
+    async getWork(workId) {
+      const work =
+        fixture.works?.[workId] ?? fixture.works?.[`/works/${workId}`];
+      if (work === undefined) {
+        throw new Error(`Fixture missing Open Library work: ${workId}`);
+      }
+      return work;
+    },
+    async getWorkEditions(workId) {
+      const entries =
+        fixture.editions?.[workId] ??
+        fixture.editions?.[`/works/${workId}`] ??
+        [];
+      return { size: entries.length, entries };
+    },
+  };
+
+  const googleBooks: GoogleBooksSource = {
+    async lookupByIsbn(isbn) {
+      const items =
+        fixture.googleBooks?.byIsbn?.[isbn] ??
+        fixture.googleBooks?.byIsbn?.[isbn.replace(/[\s-]/g, "")] ??
+        [];
+      return { totalItems: items.length, items };
+    },
+    async lookupByTitleAuthor(title, author) {
+      const rawKey = `${title}|${author}`;
+      const normalizedKey = `${normalizeTitleKey(title)}|${normalizeAuthorKey(author)}`;
+      const items =
+        fixture.googleBooks?.byTitleAuthor?.[rawKey] ??
+        fixture.googleBooks?.byTitleAuthor?.[normalizedKey] ??
+        [];
+      return { totalItems: items.length, items };
+    },
+  };
+
+  return { openLibrary, googleBooks };
+}
+
+function normalizeTimestamp(value: string): string {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new Error(`Invalid ingestion timestamp: ${value}`);
+  }
+  return parsed.toISOString();
+}
+
+function summarizeProvenance(
+  works: readonly Work[]
+): SourceProvenanceSummary {
+  const worksByPrimarySource: Record<SourceName, number> = {
+    open_library: 0,
+    google_books: 0,
+  };
+  const provenanceEntriesBySource: Record<SourceName, number> = {
+    open_library: 0,
+    google_books: 0,
+  };
+  let googleEnrichedWorks = 0;
+
+  for (const work of works) {
+    if (work.source === "open_library" || work.source === "google_books") {
+      worksByPrimarySource[work.source] += 1;
+    }
+    let hasGoogleProvenance = false;
+    for (const entry of work.provenance) {
+      if (entry.source === "open_library" || entry.source === "google_books") {
+        provenanceEntriesBySource[entry.source] += 1;
+      }
+      if (entry.source === "google_books") {
+        hasGoogleProvenance = true;
+      }
+    }
+    if (hasGoogleProvenance) {
+      googleEnrichedWorks += 1;
+    }
+  }
+
+  return {
+    worksByPrimarySource,
+    provenanceEntriesBySource,
+    googleEnrichedWorks,
+  };
 }
