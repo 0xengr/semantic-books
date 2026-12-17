@@ -1,8 +1,15 @@
 import { describe, expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import * as lancedb from "@lancedb/lancedb";
 import { FixedSizeList, Float32 } from "apache-arrow";
 import type { Work } from "@semantic-books/schemas";
+import { BookRepository } from "./repository";
 import {
+  BOOKS_FTS_COLUMN,
   BOOKS_FTS_FIELDS,
+  BOOKS_TABLE_NAME,
   DEFAULT_EMBEDDING_DIMENSIONS,
   buildBookSearchText,
   bookRowToWork,
@@ -341,5 +348,423 @@ describe("book search text", () => {
       "Description.",
       "Fiction",
     ]);
+  });
+});
+
+function vector4096(components: number[]): number[] {
+  const vector = new Array<number>(DEFAULT_EMBEDDING_DIMENSIONS).fill(0);
+  components.forEach((value, index) => {
+    vector[index] = value;
+  });
+  return vector;
+}
+
+function makeStoredRow(
+  workOverrides: Partial<Work> = {},
+  options: {
+    normalizedTitle?: string;
+    embedding?: number[];
+    inputHash?: string;
+  } = {}
+): BookRow {
+  const work = makeWork(workOverrides);
+  return createBookRow({
+    work,
+    normalizedTitle: options.normalizedTitle ?? work.title.toLowerCase(),
+    embedding: options.embedding ?? vector4096([1]),
+    embeddingMetadata: {
+      embeddingModel: "qwen3-embedding-8b",
+      embeddingDimension: DEFAULT_EMBEDDING_DIMENSIONS,
+      embeddingInputVersion: "doc-v1",
+      embeddingQueryVersion: "query-v1",
+      embeddingInputHash: options.inputHash ?? `hash-${work.id}`,
+      embeddedAt: "2026-01-03T00:00:00.000Z",
+    },
+  });
+}
+
+async function withTempDir(
+  run: (dir: string) => Promise<void>
+): Promise<void> {
+  const dir = await mkdtemp(join(tmpdir(), "semantic-books-engine-"));
+  try {
+    await run(dir);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+describe("BookRepository", () => {
+  test("creates the books table with a fixed 4096-dim vector schema and FTS index", async () => {
+    await withTempDir(async (dir) => {
+      const repository = await BookRepository.open({ dbPath: dir });
+      try {
+        expect(repository.dimensions).toBe(4096);
+        expect(await repository.countRows()).toBe(0);
+
+        const db = await lancedb.connect(dir);
+        const table = await db.openTable(BOOKS_TABLE_NAME);
+        const schema = await table.schema();
+        const embeddingField = schema.fields.find(
+          (field) => field.name === "embedding"
+        );
+        expect(embeddingField).toBeDefined();
+        const embeddingType = embeddingField!.type as FixedSizeList;
+        expect(embeddingType.listSize).toBe(4096);
+        const childType = embeddingType.children[0]?.type as {
+          precision?: number;
+        };
+        expect(childType.precision).toBe(1);
+
+        const indices = await table.listIndices();
+        expect(
+          indices.some(
+            (index) =>
+              index.indexType === "FTS" &&
+              (index.columns ?? []).includes(BOOKS_FTS_COLUMN)
+          )
+        ).toBe(true);
+        db.close();
+      } finally {
+        repository.close();
+      }
+    });
+  });
+
+  test("persists rows and reopens them with metadata, JSON columns, and vectors", async () => {
+    await withTempDir(async (dir) => {
+      const work = makeWork();
+      const row = makeStoredRow({}, { embedding: vector4096([1]) });
+      const first = await BookRepository.open({ dbPath: dir });
+      try {
+        await first.upsert([row]);
+      } finally {
+        first.close();
+      }
+
+      const reopened = await BookRepository.open({ dbPath: dir });
+      try {
+        expect(await reopened.countRows()).toBe(1);
+        const stored = await reopened.getById(work.id);
+        expect(stored).not.toBeNull();
+        expect(stored!.title).toBe("Reliable Software");
+        expect(stored!.normalizedTitle).toBe("reliable software");
+        expect(stored!.embedding).toHaveLength(4096);
+        expect(stored!.embedding[0]).toBe(1);
+        expect(stored!.embeddingModel).toBe("qwen3-embedding-8b");
+        expect(stored!.embeddingDimension).toBe(4096);
+        expect(stored!.embeddingInputVersion).toBe("doc-v1");
+        expect(stored!.embeddingQueryVersion).toBe("query-v1");
+        expect(stored!.embeddingInputHash).toBe(`hash-${work.id}`);
+        expect(stored!.embeddedAt).toBe("2026-01-03T00:00:00.000Z");
+        expect(JSON.parse(stored!.editionsJson)).toEqual(work.editions);
+        expect(JSON.parse(stored!.provenanceJson)).toEqual(work.provenance);
+        expect(JSON.parse(stored!.identifiersJson)).toEqual(work.identifiers);
+        expect(bookRowToWork(stored!)).toEqual(work);
+      } finally {
+        reopened.close();
+      }
+    });
+  });
+
+  test("upserts by id without duplicating rows", async () => {
+    await withTempDir(async (dir) => {
+      const repository = await BookRepository.open({ dbPath: dir });
+      try {
+        const row = makeStoredRow();
+        await repository.upsert([row]);
+        const updated = makeStoredRow(
+          { title: "Reliable Software 2nd", updatedAt: "2026-01-04T00:00:00.000Z" },
+          {
+            normalizedTitle: "reliable software 2nd",
+            inputHash: "hash-updated",
+          }
+        );
+        const other = makeStoredRow({
+          id: "ol-OL2W",
+          title: "Programming Craft",
+        });
+        await repository.upsert([updated, other]);
+
+        expect(await repository.countRows()).toBe(2);
+        const stored = await repository.getById("ol-OL1W");
+        expect(stored?.title).toBe("Reliable Software 2nd");
+        expect(stored?.normalizedTitle).toBe("reliable software 2nd");
+        expect(stored?.embeddingInputHash).toBe("hash-updated");
+        expect(stored?.updatedAt).toBe("2026-01-04T00:00:00.000Z");
+        expect(await repository.getById("ol-OL2W")).not.toBeNull();
+      } finally {
+        repository.close();
+      }
+    });
+  });
+
+  test("finds works by id, normalized title, and ISBN with safe SQL quoting", async () => {
+    await withTempDir(async (dir) => {
+      const repository = await BookRepository.open({ dbPath: dir });
+      try {
+        const rowA = makeStoredRow();
+        const rowB = makeStoredRow({
+          id: "ol-OL2W",
+          title: "Another Book",
+          isbn10: ["0140449132"],
+          isbn13: ["9780140449136"],
+        });
+        const rowQuoted = makeStoredRow(
+          {
+            id: "ol-OBRIEN",
+            title: "O'Brien's Guide",
+            isbn10: [],
+            isbn13: [],
+          },
+          { normalizedTitle: "o'brien's guide" }
+        );
+        await repository.upsert([rowA, rowB, rowQuoted]);
+
+        expect((await repository.getById("ol-OL1W"))?.title).toBe(
+          "Reliable Software"
+        );
+        expect(await repository.getById("ol-missing")).toBeNull();
+        expect(
+          (await repository.findByNormalizedTitle("reliable software")).map(
+            (row) => row.id
+          )
+        ).toEqual(["ol-OL1W"]);
+        expect(await repository.findByNormalizedTitle("reliable")).toEqual([]);
+        expect(
+          (
+            await repository.findByNormalizedTitle("o'brien's guide")
+          ).map((row) => row.id)
+        ).toEqual(["ol-OBRIEN"]);
+
+        expect(
+          (await repository.findByIsbn("9780306406157")).map((row) => row.id)
+        ).toEqual(["ol-OL1W"]);
+        expect(
+          (await repository.findByIsbn("0306406152")).map((row) => row.id)
+        ).toEqual(["ol-OL1W"]);
+        expect(await repository.findByIsbn("9780000000002")).toEqual([]);
+      } finally {
+        repository.close();
+      }
+    });
+  });
+
+  test("runs cosine vector search with similarity semantics and where filters", async () => {
+    await withTempDir(async (dir) => {
+      const repository = await BookRepository.open({ dbPath: dir });
+      try {
+        await repository.upsert([
+          makeStoredRow(
+            {
+              id: "ol-exact",
+              title: "Reliable Software",
+              categories: ["Technology"],
+            },
+            { embedding: vector4096([1, 0, 0]) }
+          ),
+          makeStoredRow(
+            {
+              id: "ol-close",
+              title: "Programming Craft",
+              categories: ["Technology"],
+            },
+            { embedding: vector4096([0.8, 0.6, 0]) }
+          ),
+          makeStoredRow(
+            {
+              id: "ol-orthogonal",
+              title: "Garden Guide",
+              categories: ["Lifestyle"],
+            },
+            { embedding: vector4096([0, 1, 0]) }
+          ),
+          makeStoredRow(
+            {
+              id: "ol-opposite",
+              title: "Reverse Direction",
+              categories: ["Technology"],
+            },
+            { embedding: vector4096([-1, 0, 0]) }
+          ),
+        ]);
+
+        const hits = await repository.vectorSearch(vector4096([1, 0, 0]), {
+          limit: 10,
+        });
+        expect(hits.map((hit) => hit.row.id)).toEqual([
+          "ol-exact",
+          "ol-close",
+          "ol-orthogonal",
+          "ol-opposite",
+        ]);
+        expect(hits[0]!.similarity).toBeCloseTo(1, 4);
+        expect(hits[1]!.similarity).toBeCloseTo(0.8, 4);
+        expect(hits[2]!.similarity).toBeCloseTo(0, 4);
+        expect(hits[3]!.similarity).toBeCloseTo(-1, 4);
+
+        const filtered = await repository.vectorSearch(vector4096([1, 0, 0]), {
+          limit: 10,
+          where: "array_has(categories, 'Technology')",
+        });
+        expect(filtered.map((hit) => hit.row.id)).toEqual([
+          "ol-exact",
+          "ol-close",
+          "ol-opposite",
+        ]);
+        expect(
+          filtered.every((hit) => hit.row.categories.includes("Technology"))
+        ).toBe(true);
+
+        const limited = await repository.vectorSearch(vector4096([1, 0, 0]), {
+          limit: 2,
+        });
+        expect(limited).toHaveLength(2);
+      } finally {
+        repository.close();
+      }
+    });
+  });
+
+  test("runs BM25 full-text search with scores and where filters", async () => {
+    await withTempDir(async (dir) => {
+      const repository = await BookRepository.open({ dbPath: dir });
+      try {
+        await repository.upsert([
+          makeStoredRow({
+            id: "ol-software",
+            title: "Reliable Software",
+            description: "software engineering with automated tests",
+            categories: ["Technology"],
+            publishedYear: 2020,
+          }),
+          makeStoredRow({
+            id: "ol-garden",
+            title: "Garden Guide",
+            description: "growing tomatoes in soil",
+            authors: ["Alan Turing"],
+            subjects: [],
+            categories: ["Lifestyle"],
+            publishedYear: 2015,
+          }),
+          makeStoredRow({
+            id: "ol-legacy",
+            title: "Legacy Software Migration",
+            description: "software legacy migration",
+            categories: ["Technology"],
+            publishedYear: 2012,
+          }),
+        ]);
+
+        const hits = await repository.fullTextSearch("software", {
+          limit: 10,
+        });
+        expect(hits.map((hit) => hit.row.id).sort()).toEqual([
+          "ol-legacy",
+          "ol-software",
+        ]);
+        expect(hits.every((hit) => typeof hit.score === "number")).toBe(true);
+
+        const filtered = await repository.fullTextSearch("software", {
+          limit: 10,
+          where: "publishedYear >= 2018",
+        });
+        expect(filtered.map((hit) => hit.row.id)).toEqual(["ol-software"]);
+
+        const limited = await repository.fullTextSearch("software", {
+          limit: 1,
+        });
+        expect(limited).toHaveLength(1);
+      } finally {
+        repository.close();
+      }
+    });
+  });
+
+  test("FTS covers title, authors, publisher, description, subjects, and categories", async () => {
+    await withTempDir(async (dir) => {
+      const repository = await BookRepository.open({ dbPath: dir });
+      try {
+        await repository.upsert([
+          makeStoredRow({
+            id: "ol-indexed",
+            title: "Quantum Mechanics Primer",
+            authors: ["Ada Lovelace"],
+            publisher: "Example Press",
+            description: "A practical guide to reliable software engineering",
+            subjects: ["Testing"],
+            categories: ["Technology"],
+          }),
+        ]);
+
+        for (const query of [
+          "quantum",
+          "lovelace",
+          "example",
+          "reliable",
+          "testing",
+          "technology",
+        ]) {
+          const hits = await repository.fullTextSearch(query, { limit: 5 });
+          expect(hits.map((hit) => hit.row.id), query).toEqual(["ol-indexed"]);
+        }
+      } finally {
+        repository.close();
+      }
+    });
+  });
+
+  test("supports filter-ready structured queries with limit and offset", async () => {
+    await withTempDir(async (dir) => {
+      const repository = await BookRepository.open({ dbPath: dir });
+      try {
+        await repository.upsert([
+          makeStoredRow({
+            id: "ol-tech-2020",
+            title: "Technology 2020",
+            categories: ["Technology"],
+            publishedYear: 2020,
+          }),
+          makeStoredRow({
+            id: "ol-tech-2012",
+            title: "Technology 2012",
+            categories: ["Technology"],
+            publishedYear: 2012,
+          }),
+          makeStoredRow({
+            id: "ol-lifestyle",
+            title: "Lifestyle 2019",
+            categories: ["Lifestyle"],
+            publishedYear: 2019,
+          }),
+        ]);
+
+        const filtered = await repository.query({
+          where: "array_has(categories, 'Technology') AND publishedYear >= 2015",
+          limit: 10,
+        });
+        expect(filtered.map((row) => row.id)).toEqual(["ol-tech-2020"]);
+
+        const all = await repository.query();
+        expect(all).toHaveLength(3);
+        const page = await repository.query({ limit: 2, offset: 1 });
+        expect(page).toHaveLength(2);
+      } finally {
+        repository.close();
+      }
+    });
+  });
+
+  test("rejects vectors whose dimensions do not match the table schema", async () => {
+    await withTempDir(async (dir) => {
+      const repository = await BookRepository.open({ dbPath: dir });
+      try {
+        await expect(
+          repository.vectorSearch([1, 0, 0], { limit: 1 })
+        ).rejects.toThrow("Vector length 3 does not match embedding dimensions 4096");
+      } finally {
+        repository.close();
+      }
+    });
   });
 });
