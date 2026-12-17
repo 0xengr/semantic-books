@@ -2,7 +2,7 @@
 
 **Task:** 21 — Study visual references and write the UI design contract  
 **Date:** 2026-12-17  
-**Status:** Draft for owner review  
+**Status:** Approved by owner (2026-12-17)  
 **Source documents:** [Intent](../intent/book-discovery-mvp.md), [Spec §9](../spec/book-discovery-mvp.md)
 
 This contract is the implementation reference for Tasks 22–28. It fixes the visual direction, layout behavior, control patterns, states, and copy conventions for the three core screens so later work does not drift into generic templates.
@@ -263,7 +263,7 @@ Use the existing Phosphor icon set. Icons are functional only (search, filter, c
 
 - [x] 2–3 references reviewed; hierarchy, density, controls, responsive rules, and states recorded in this contract.
 - [x] Each screen contract states its job, primary action, required states, and patterns to reject.
-- [ ] Owner reviews this design contract before visual implementation (Tasks 22–28).
+- [x] Owner reviews this design contract before visual implementation (Tasks 22–28).
 
 **Owner review checklist:**
 
