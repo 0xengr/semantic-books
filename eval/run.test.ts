@@ -9,6 +9,7 @@ import {
   writeEvaluationReports,
   type EvaluationReport,
   type EvaluationSummary,
+  type ManualReview,
 } from "./report";
 
 function makeSummary(overrides: Partial<EvaluationSummary> = {}): EvaluationSummary {
@@ -290,6 +291,444 @@ describe("writeEvaluationReports", () => {
       expect(json.schemaVersion).toBe(1);
       expect(json.passed).toBe(true);
       expect(markdown).toContain("# Evaluation Report");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+import { writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import type { EvalSet } from "./schema";
+import type {
+  EvaluationEngine,
+  EvaluationIndexInfo,
+  EvaluationWork,
+} from "./run";
+import { runEvaluation, runEvaluationCli } from "./run";
+
+const TEST_WORKS: EvaluationWork[] = [
+  {
+    id: "a",
+    title: "Alpha",
+    authors: ["Ada Lovelace"],
+    isbn10: ["0306406152"],
+    isbn13: ["9780306406157"],
+    editionIds: ["ed-a"],
+  },
+  {
+    id: "b",
+    title: "Beta",
+    authors: ["Ada Lovelace"],
+    isbn10: [],
+    isbn13: [],
+    editionIds: ["ed-b"],
+  },
+  {
+    id: "c",
+    title: "Gamma",
+    authors: ["Bob Writer"],
+    isbn10: [],
+    isbn13: [],
+    editionIds: ["ed-c"],
+  },
+  {
+    id: "d",
+    title: "Delta",
+    authors: ["Other Author"],
+    isbn10: [],
+    isbn13: [],
+    editionIds: ["ed-d"],
+  },
+  {
+    id: "x",
+    title: "External Work",
+    authors: ["Unrelated Author"],
+    isbn10: [],
+    isbn13: [],
+    editionIds: ["ed-x"],
+  },
+];
+
+function makeTestEvalSet(): EvalSet {
+  return {
+    schemaVersion: 1,
+    revision: 1,
+    frozen: true,
+    frozenAt: "2026-12-17",
+    snapshot: {
+      path: "data/catalog/books.json",
+      workCount: 5,
+      sha256: createHash("sha256").update("test").digest("hex"),
+    },
+    changeLog: [],
+    discoveryQueries: [
+      {
+        id: "discovery-01",
+        query: "python programming",
+        intent: "category",
+        categories: ["technology"],
+        notes: "Test discovery query.",
+        judgments: [
+          { workId: "a", grade: 2 },
+          { workId: "b", grade: 2 },
+          { workId: "c", grade: 1 },
+          { workId: "d", grade: 0 },
+        ],
+      },
+    ],
+    exactLookups: [
+      {
+        id: "exact-title-01",
+        kind: "title",
+        query: "Alpha",
+        variant: "plain",
+        expectedWorkId: "a",
+      },
+      {
+        id: "exact-isbn-01",
+        kind: "isbn",
+        query: "9780306406157",
+        isbnForm: "isbn13",
+        expectedWorkId: "a",
+      },
+      {
+        id: "exact-author-01",
+        kind: "author",
+        query: "Ada Lovelace",
+        expectedAuthor: "Ada Lovelace",
+        expectedWorkIds: ["a", "b"],
+      },
+    ],
+    similarSeeds: [
+      {
+        id: "similar-01",
+        sourceWorkId: "a",
+        notes: "Test similar seed.",
+        neighbors: [
+          { workId: "b", grade: 2 },
+          { workId: "c", grade: 1 },
+          { workId: "d", grade: 1 },
+        ],
+      },
+    ],
+  };
+}
+
+function makeManualReview(): ManualReview {
+  return {
+    completed: true,
+    reviewer: "test reviewer",
+    reviewedAt: "2026-12-17",
+    scope: "Synthetic test results.",
+    summary: "Reviewed synthetic results.",
+    falsePositives: [],
+    knownFailures: [],
+  };
+}
+
+function makeIndexInfo(): EvaluationIndexInfo {
+  return {
+    dbPath: "test-db",
+    rowCount: 5,
+    modelId: "fake-embedding-8b",
+    dimensions: 2,
+  };
+}
+
+function makeBookSummary(work: EvaluationWork) {
+  return {
+    id: work.id,
+    title: work.title,
+    authors: [...work.authors],
+    description: `Description for ${work.title}.`,
+    categories: ["technology"],
+  };
+}
+
+function makeSearchResponse(
+  input: { mode?: string; q?: string },
+  worksById: Map<string, EvaluationWork>,
+  ids: string[],
+  overrides: {
+    retrievalMode?: "lexical" | "semantic" | "hybrid" | "browse";
+    exactStatus?: "matched" | "not_in_catalog" | "excluded_by_filters" | "not_applicable";
+    exactQueryKind?: "title" | "isbn" | null;
+    exactWorkIds?: string[];
+  } = {}
+): Awaited<ReturnType<EvaluationEngine["search"]>> {
+  return {
+    query: input.q ?? "",
+    mode: (input.mode ?? "auto") as "auto" | "lexical" | "semantic",
+    retrievalMode: overrides.retrievalMode ?? "lexical",
+    exactMatch: {
+      status: overrides.exactStatus ?? "not_applicable",
+      queryKind: overrides.exactQueryKind ?? null,
+      workIds: overrides.exactWorkIds ?? [],
+    },
+    results: ids.map((id) => {
+      const work = worksById.get(id);
+      if (work === undefined) {
+        throw new Error(`Unknown test work ${id}`);
+      }
+      return {
+        book: makeBookSummary(work),
+        similarity: null,
+        matchTypes: ["lexical" as const],
+      };
+    }),
+    pagination: {
+      page: 1,
+      limit: 50,
+      total: ids.length,
+      hasMore: false,
+    },
+    filters: {},
+  };
+}
+
+class FakeEvaluationEngine implements EvaluationEngine {
+  readonly worksById: Map<string, EvaluationWork>;
+  readonly searchCalls: Array<{ q?: string; mode?: string }> = [];
+  private readonly searchHandler: (
+    input: { q?: string; mode?: string }
+  ) => Awaited<ReturnType<EvaluationEngine["search"]>>;
+  private readonly similarIds: string[];
+  private readonly similarSourceId: string;
+
+  constructor(options: {
+    searchHandler: (
+      input: { q?: string; mode?: string }
+    ) => Awaited<ReturnType<EvaluationEngine["search"]>>;
+    similarIds?: string[];
+    similarSourceId?: string;
+    works?: EvaluationWork[];
+  }) {
+    this.worksById = new Map(
+      (options.works ?? TEST_WORKS).map((work) => [work.id, work])
+    );
+    this.searchHandler = options.searchHandler;
+    this.similarIds = options.similarIds ?? ["b", "x"];
+    this.similarSourceId = options.similarSourceId ?? "a";
+  }
+
+  async search(input: unknown) {
+    const parsed = input as { q?: string; mode?: string };
+    this.searchCalls.push(parsed);
+    return this.searchHandler(parsed);
+  }
+
+  async similar(input: { workId: string }) {
+    const ids = input.workId === this.similarSourceId ? this.similarIds : [];
+    return {
+      workId: input.workId,
+      results: ids.map((id) => {
+        const work = this.worksById.get(id)!;
+        return {
+          book: makeBookSummary(work),
+          similarity: 0.8,
+          matchTypes: ["semantic" as const],
+        };
+      }),
+      pagination: { page: 1, limit: 50, total: ids.length, hasMore: false },
+      filters: {},
+    };
+  }
+
+  async getWork(id: string): Promise<EvaluationWork | null> {
+    return this.worksById.get(id) ?? null;
+  }
+}
+
+function makeFakeSearchHandler(options: { hybridSameAsLexical?: boolean } = {}) {
+  return (input: { q?: string; mode?: string }) => {
+    const worksById = new Map(TEST_WORKS.map((work) => [work.id, work]));
+    if (input.q === "python programming") {
+      if (input.mode === "semantic") {
+        return makeSearchResponse(input, worksById, ["a", "d"], {
+          retrievalMode: "semantic",
+        });
+      }
+      if (
+        (input.mode === "auto" || input.mode === "hybrid") &&
+        !options.hybridSameAsLexical
+      ) {
+        return makeSearchResponse(input, worksById, ["a", "b"], {
+          retrievalMode: "hybrid",
+        });
+      }
+      return makeSearchResponse(input, worksById, ["d", "c"], {
+        retrievalMode: "lexical",
+      });
+    }
+    if (input.q === "Alpha") {
+      return makeSearchResponse(input, worksById, ["a"], {
+        exactStatus: "matched",
+        exactQueryKind: "title",
+        exactWorkIds: ["a"],
+      });
+    }
+    if (input.q === "9780306406157") {
+      return makeSearchResponse(input, worksById, ["a"], {
+        exactStatus: "matched",
+        exactQueryKind: "isbn",
+        exactWorkIds: ["a"],
+      });
+    }
+    if (input.q === "Ada Lovelace") {
+      return makeSearchResponse(input, worksById, ["a", "b", "x"], {
+        retrievalMode: "lexical",
+      });
+    }
+    throw new Error(`Unexpected fake search query: ${input.q}`);
+  };
+}
+
+describe("runEvaluation", () => {
+  test("evaluates discovery modes, exact/author lookups, similar seeds, and writes reports", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "semantic-books-eval-run-"));
+    try {
+      const engine = new FakeEvaluationEngine({
+        searchHandler: makeFakeSearchHandler(),
+      });
+      const result = await runEvaluation({
+        evalSet: makeTestEvalSet(),
+        evalSetPath: "eval/test-eval-set.json",
+        engine,
+        index: makeIndexInfo(),
+        manualReview: makeManualReview(),
+        reportsDir: dir,
+        now: () => new Date("2026-12-17T12:00:00.000Z"),
+      });
+
+      expect(result.report.passed).toBe(true);
+      expect(result.report.discoveryResults).toHaveLength(1);
+      expect(result.report.discoveryResults[0]!.metrics.lexical.ndcgAt10).toBeLessThan(
+        result.report.discoveryResults[0]!.metrics.hybrid.ndcgAt10
+      );
+      expect(result.report.summary.discovery.semanticContribution.semanticHybridWinCount).toBe(1);
+      expect(result.report.summary.exact.title.accuracy).toBe(1);
+      expect(result.report.summary.exact.isbn.accuracy).toBe(1);
+      expect(result.report.summary.author.passed).toBe(1);
+      expect(result.report.summary.similar.duplicateEditions).toBe(0);
+      expect(result.jsonPath).toBe(join(dir, "latest.json"));
+      expect(result.markdownPath).toBe(join(dir, "latest.md"));
+      expect(engine.searchCalls.map((call) => call.mode)).toContain("lexical");
+      expect(engine.searchCalls.map((call) => call.mode)).toContain("semantic");
+      expect(engine.searchCalls.map((call) => call.mode)).toContain("auto");
+      const markdown = await readFile(join(dir, "latest.md"), "utf8");
+      expect(markdown).toContain("**Status:** PASS");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("fails when hybrid does not beat lexical by the required NDCG margin", async () => {
+    const engine = new FakeEvaluationEngine({
+      searchHandler: makeFakeSearchHandler({ hybridSameAsLexical: true }),
+    });
+    const result = await runEvaluation({
+      evalSet: makeTestEvalSet(),
+      evalSetPath: "eval/test-eval-set.json",
+      engine,
+      index: makeIndexInfo(),
+      manualReview: makeManualReview(),
+      now: () => new Date("2026-12-17T12:00:00.000Z"),
+    });
+
+    expect(result.report.passed).toBe(false);
+    const failedChecks = result.report.checks
+      .filter((check) => !check.passed)
+      .map((check) => check.id);
+    expect(failedChecks).toContain("hybrid_ndcg10_gain");
+  });
+
+  test("counts duplicate editions in similar results and fails the check", async () => {
+    const works = TEST_WORKS.map((work) =>
+      work.id === "c" ? { ...work, editionIds: ["ed-a"] } : work
+    );
+    const engine = new FakeEvaluationEngine({
+      searchHandler: makeFakeSearchHandler(),
+      similarIds: ["b", "c"],
+      works,
+    });
+    const result = await runEvaluation({
+      evalSet: makeTestEvalSet(),
+      evalSetPath: "eval/test-eval-set.json",
+      engine,
+      index: makeIndexInfo(),
+      manualReview: makeManualReview(),
+      now: () => new Date("2026-12-17T12:00:00.000Z"),
+    });
+
+    expect(result.report.similarResults[0]!.duplicateEditions).toBe(1);
+    expect(result.report.similarResults[0]!.duplicateEditionIds).toEqual(["ed-a"]);
+    expect(result.report.summary.similar.duplicateEditions).toBe(1);
+    expect(
+      result.report.checks.find((check) => check.id === "similar_duplicate_editions")?.passed
+    ).toBe(false);
+    expect(result.report.passed).toBe(false);
+  });
+});
+
+describe("runEvaluationCli", () => {
+  test("returns zero when thresholds pass and writes latest reports", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "semantic-books-eval-cli-pass-"));
+    try {
+      const evalSetPath = join(dir, "eval-set.json");
+      const manualReviewPath = join(dir, "manual-review.json");
+      const reportsDir = join(dir, "reports");
+      await writeFile(evalSetPath, JSON.stringify(makeTestEvalSet(), null, 2));
+      await writeFile(manualReviewPath, JSON.stringify(makeManualReview(), null, 2));
+      const engine = new FakeEvaluationEngine({
+        searchHandler: makeFakeSearchHandler(),
+      });
+
+      const exitCode = await runEvaluationCli(
+        [
+          "--eval-set",
+          evalSetPath,
+          "--reports-dir",
+          reportsDir,
+          "--manual-review",
+          manualReviewPath,
+        ],
+        { engine, index: makeIndexInfo(), now: () => new Date("2026-12-17T12:00:00.000Z") }
+      );
+
+      expect(exitCode).toBe(0);
+      const markdown = await readFile(join(reportsDir, "latest.md"), "utf8");
+      expect(markdown).toContain("**Status:** PASS");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("returns non-zero when thresholds fail", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "semantic-books-eval-cli-fail-"));
+    try {
+      const evalSetPath = join(dir, "eval-set.json");
+      const manualReviewPath = join(dir, "manual-review.json");
+      const reportsDir = join(dir, "reports");
+      await writeFile(evalSetPath, JSON.stringify(makeTestEvalSet(), null, 2));
+      await writeFile(manualReviewPath, JSON.stringify(makeManualReview(), null, 2));
+      const engine = new FakeEvaluationEngine({
+        searchHandler: makeFakeSearchHandler({ hybridSameAsLexical: true }),
+      });
+
+      const exitCode = await runEvaluationCli(
+        [
+          "--eval-set",
+          evalSetPath,
+          "--reports-dir",
+          reportsDir,
+          "--manual-review",
+          manualReviewPath,
+        ],
+        { engine, index: makeIndexInfo(), stdout: () => {} }
+      );
+
+      expect(exitCode).toBe(1);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
