@@ -6,6 +6,7 @@ const sizeClasses = {
   sm: "w-16 sm:w-20",
   md: "w-20 sm:w-24",
   lg: "w-48 sm:w-64",
+  full: "w-full",
 } as const
 
 type BookCoverSize = keyof typeof sizeClasses

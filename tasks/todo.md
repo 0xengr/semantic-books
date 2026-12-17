@@ -529,13 +529,13 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 **Description:** Build `/` as the editorial discovery surface: labeled search form that navigates to `/search?q=...`, clickable example queries, category navigation fed by the API, and the labeled popular books section. Add the server-side API client.
 
 **Acceptance criteria:**
-- [ ] Submitting search (including with JS disabled via GET form) navigates to shareable `/search?q=...`.
-- [ ] Example queries, categories, and popular books load from real API/catalog; popular label reflects `basis` and is rating-based.
-- [ ] API failure shows an error state without breaking the page; layout is content-first (no generic hero).
+- [x] Submitting search (including with JS disabled via GET form) navigates to shareable `/search?q=...`.
+- [x] Example queries, categories, and popular books load from real API/catalog; popular label reflects `basis` and is rating-based.
+- [x] API failure shows an error state without breaking the page; layout is content-first (no generic hero).
 
 **Verification:**
-- [ ] Run: `bun run build`.
-- [ ] Browser check at 320/768/1024/1440 px and keyboard-only search submission.
+- [x] Run: `bun run build`.
+- [x] Browser check at 320/768/1024/1440 px and keyboard-only search submission.
 
 **Dependencies:** Tasks 20, 22, 23  
 **Files likely touched:** `apps/web/app/page.tsx`, `apps/web/components/search-form.tsx`, `apps/web/lib/api.ts`, `apps/web/components/popular-books.tsx`, `apps/web/components/category-nav.tsx`  
