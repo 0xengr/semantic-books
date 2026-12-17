@@ -1,3 +1,4 @@
+import { access } from "node:fs/promises";
 import type {
   Connection,
   Table,
@@ -75,6 +76,32 @@ export class BookRepository {
       dimensions,
     });
     await ensureBooksFtsIndex(table);
+    return new BookRepository(connection, table, tableName, dimensions);
+  }
+
+  static async openExisting(
+    options: BookRepositoryOptions
+  ): Promise<BookRepository | null> {
+    try {
+      await access(options.dbPath);
+    } catch {
+      return null;
+    }
+    const tableName = options.tableName ?? BOOKS_TABLE_NAME;
+    const dimensions = options.dimensions ?? DEFAULT_EMBEDDING_DIMENSIONS;
+    const connection = await connectLanceDb(options.dbPath);
+    let exists = false;
+    for await (const name of connection.listTables()) {
+      if (name === tableName) {
+        exists = true;
+        break;
+      }
+    }
+    if (!exists) {
+      connection.close();
+      return null;
+    }
+    const table = await connection.openTable(tableName);
     return new BookRepository(connection, table, tableName, dimensions);
   }
 
@@ -193,12 +220,31 @@ export class BookRepository {
     });
   }
 
+  async deleteByIds(ids: string[]): Promise<void> {
+    if (ids.length === 0) {
+      return;
+    }
+    const chunkSize = 200;
+    for (let start = 0; start < ids.length; start += chunkSize) {
+      const literals = ids
+        .slice(start, start + chunkSize)
+        .map(quoteSqlString)
+        .join(", ");
+      await this.table.delete(`id IN (${literals})`);
+    }
+  }
+
   async countRows(): Promise<number> {
     return this.table.countRows();
   }
 
   async ensureFtsIndex(): Promise<void> {
     await ensureBooksFtsIndex(this.table);
+  }
+
+  async refreshFtsIndex(): Promise<void> {
+    await ensureBooksFtsIndex(this.table);
+    await this.table.optimize();
   }
 
   close(): void {

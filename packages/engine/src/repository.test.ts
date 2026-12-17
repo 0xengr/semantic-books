@@ -755,6 +755,45 @@ describe("BookRepository", () => {
     });
   });
 
+  test("opens existing tables, deletes rows by id, and refreshes the FTS index", async () => {
+    await withTempDir(async (dir) => {
+      expect(await BookRepository.openExisting({ dbPath: dir })).toBeNull();
+
+      const repository = await BookRepository.open({ dbPath: dir });
+      try {
+        await repository.upsert([
+          makeStoredRow({ id: "ol-1", title: "Software One" }),
+          makeStoredRow({ id: "ol-2", title: "Software Two" }),
+        ]);
+        await repository.refreshFtsIndex();
+
+        const db = await lancedb.connect(dir);
+        const table = await db.openTable(BOOKS_TABLE_NAME);
+        const indices = await table.listIndices();
+        const ftsIndex = indices.find(
+          (index) => index.indexType === "FTS" && index.name === "searchText_idx"
+        );
+        expect(ftsIndex?.numIndexedRows).toBe(2);
+        expect(ftsIndex?.numUnindexedRows).toBe(0);
+        db.close();
+
+        const existing = await BookRepository.openExisting({ dbPath: dir });
+        expect(existing).not.toBeNull();
+        expect(await existing!.countRows()).toBe(2);
+        existing!.close();
+
+        await repository.deleteByIds(["ol-1"]);
+        expect(await repository.countRows()).toBe(1);
+        expect(await repository.getById("ol-1")).toBeNull();
+        expect(await repository.getById("ol-2")).not.toBeNull();
+        await repository.deleteByIds([]);
+        expect(await repository.countRows()).toBe(1);
+      } finally {
+        repository.close();
+      }
+    });
+  });
+
   test("rejects vectors whose dimensions do not match the table schema", async () => {
     await withTempDir(async (dir) => {
       const repository = await BookRepository.open({ dbPath: dir });
