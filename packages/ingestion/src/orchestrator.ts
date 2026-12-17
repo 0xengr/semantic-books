@@ -38,6 +38,7 @@ import {
   SOURCE_TERMS_CHECK_DATE,
 } from "./licensing";
 import {
+  cleanDescription,
   normalizeGoogleBooksVolume,
   normalizeOpenLibraryRecord,
   type NormalizedWorkDraft,
@@ -628,12 +629,35 @@ export interface QueryPlanEntry {
   limit: number;
 }
 
+const CURATED_QUERY_PLAN: readonly QueryPlanEntry[] = [
+  { category: "technology", subject: "Technology", limit: 600 },
+  { category: "science", subject: "Physics", limit: 120 },
+  { category: "science", subject: "Biology", limit: 120 },
+  { category: "science", subject: "Chemistry", limit: 100 },
+  { category: "science", subject: "Astronomy", limit: 80 },
+  { category: "science", subject: "Evolution", limit: 80 },
+  { category: "science", subject: "Ecology", limit: 80 },
+  { category: "science", subject: "Neuroscience", limit: 80 },
+  { category: "mathematics", subject: "Mathematics", limit: 600 },
+  { category: "fiction", subject: "Fiction", limit: 180 },
+  { category: "fantasy", subject: "Fantasy", limit: 450 },
+  { category: "mystery", subject: "Mystery", limit: 400 },
+  { category: "history", subject: "History", limit: 400 },
+  { category: "philosophy", subject: "Philosophy", limit: 450 },
+  { category: "psychology", subject: "Psychology", limit: 400 },
+  { category: "business", subject: "Business", limit: 300 },
+  { category: "economics", subject: "Economics", limit: 400 },
+  { category: "economics", subject: "Economic history", limit: 100 },
+  { category: "economics", subject: "Microeconomics", limit: 100 },
+  { category: "economics", subject: "Macroeconomics", limit: 100 },
+  { category: "biography", subject: "Biography", limit: 280 },
+  { category: "self-improvement", subject: "Self-improvement", limit: 250 },
+  { category: "literature", subject: "Literature", limit: 350 },
+  { category: "poetry", subject: "Poetry", limit: 240 },
+];
+
 export const DEFAULT_INGESTION_QUERY_PLAN: readonly QueryPlanEntry[] =
-  CATEGORY_SLUGS.map((category) => ({
-    category,
-    subject: CATEGORY_LABELS[category],
-    limit: DEFAULT_DISCOVERY_LIMIT,
-  }));
+  CURATED_QUERY_PLAN;
 
 export interface OpenLibrarySource {
   searchWorks(
@@ -646,12 +670,15 @@ export interface OpenLibrarySource {
   ): Promise<OpenLibraryEditionsResponse>;
 }
 
+export type IngestionDetailPolicy = "always" | "search_first";
+
 export interface IngestCatalogOptions {
   openLibrary: OpenLibrarySource;
   googleBooks: GoogleBooksSource;
   queryPlan?: readonly QueryPlanEntry[];
   quota?: Partial<QuotaConfig>;
   timestamp?: string;
+  detailPolicy?: IngestionDetailPolicy;
 }
 
 export interface IngestionRunResult {
@@ -694,15 +721,33 @@ export async function ingestCatalog(
     }
   }
 
+  const detailPolicy = options.detailPolicy ?? "always";
+  const targetWorks = resolveQuotaConfig(options.quota).targetWorks;
+  const completeSearchCount = [...searchDocsByWorkId.values()].filter(
+    hasCompleteSearchMetadata
+  ).length;
+  const skipIncompleteDetails =
+    detailPolicy === "search_first" && completeSearchCount >= targetWorks;
   const drafts: NormalizedWorkDraft[] = [];
   for (const [workId, searchDoc] of searchDocsByWorkId) {
-    const work = await options.openLibrary.getWork(workId);
-    const editionsResponse = await options.openLibrary.getWorkEditions?.(
-      workId,
-      { limit: DEFAULT_EDITIONS_LIMIT }
-    );
-    const editions: readonly OpenLibraryEdition[] =
-      editionsResponse?.entries ?? [];
+    let work: OpenLibraryWork | undefined;
+    let editions: readonly OpenLibraryEdition[] = [];
+    const usesSearchMetadata =
+      detailPolicy === "search_first" &&
+      (hasCompleteSearchMetadata(searchDoc) || skipIncompleteDetails);
+    if (!usesSearchMetadata) {
+      work = await options.openLibrary.getWork(workId);
+      if (detailPolicy === "always") {
+        const editionsResponse = await options.openLibrary.getWorkEditions?.(
+          workId,
+          { limit: DEFAULT_EDITIONS_LIMIT }
+        );
+        editions = editionsResponse?.entries ?? [];
+      }
+    }
+    if (detailPolicy === "search_first") {
+      editions = editionsFromSearchKeys(searchDoc.edition_key);
+    }
     drafts.push(
       normalizeOpenLibraryRecord({
         search: searchDoc,
@@ -870,6 +915,41 @@ function normalizeTimestamp(value: string): string {
     throw new Error(`Invalid ingestion timestamp: ${value}`);
   }
   return parsed.toISOString();
+}
+
+function hasCompleteSearchMetadata(doc: OpenLibrarySearchDoc): boolean {
+  if ((doc.title?.trim() ?? "") === "") {
+    return false;
+  }
+  if (!(doc.author_name ?? []).some((author) => author.trim() !== "")) {
+    return false;
+  }
+  if (!(doc.subject ?? []).some((subject) => subject.trim() !== "")) {
+    return false;
+  }
+  return cleanDescription(doc.description) !== "";
+}
+
+function editionsFromSearchKeys(
+  editionKeys: readonly string[] | undefined
+): OpenLibraryEdition[] {
+  const result: OpenLibraryEdition[] = [];
+  const seen = new Set<string>();
+  for (const raw of editionKeys ?? []) {
+    const trimmed = raw.trim();
+    if (trimmed === "" || seen.has(trimmed)) {
+      continue;
+    }
+    seen.add(trimmed);
+    const key = trimmed.startsWith("/books/")
+      ? trimmed
+      : `/books/${trimmed.replace(/^\/+/, "")}`;
+    result.push({ key });
+    if (result.length >= DEFAULT_EDITIONS_LIMIT) {
+      break;
+    }
+  }
+  return result;
 }
 
 const POPULAR_MIN_RATINGS = 10;

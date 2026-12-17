@@ -153,6 +153,7 @@ export async function runCli(
     openLibrary,
     googleBooks,
     timestamp,
+    detailPolicy: "search_first",
   });
 
   let manifest: IngestionManifest;

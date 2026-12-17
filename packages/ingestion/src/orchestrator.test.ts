@@ -1078,11 +1078,167 @@ describe("ingestCatalog orchestration", () => {
     expect(second).toEqual(first);
   });
 
-  test("defines a deterministic default query plan covering all 15 categories", () => {
-    expect(DEFAULT_INGESTION_QUERY_PLAN).toHaveLength(15);
-    expect(new Set(DEFAULT_INGESTION_QUERY_PLAN.map((entry) => entry.category)).size).toBe(
-      15
+  test("search_first detail policy skips detail calls for complete search records and fetches missing ones", async () => {
+    const calls = {
+      workIds: [] as string[],
+      editionIds: [] as string[],
+    };
+    const openLibrary: OpenLibrarySource = {
+      async searchWorks() {
+        return {
+          numFound: 2,
+          start: 0,
+          docs: [
+            {
+              key: "/works/OL10W",
+              title: "Complete Search Book",
+              author_name: ["Search Author"],
+              subject: ["Science"],
+              description: "Search description.",
+              edition_key: ["OL100M"],
+            },
+            {
+              key: "/works/OL11W",
+              title: "Missing Description",
+              author_name: ["Other Author"],
+              subject: ["Fantasy"],
+              edition_key: ["OL110M"],
+            },
+          ],
+        };
+      },
+      async getWork(workId) {
+        calls.workIds.push(workId);
+        return {
+          key: `/works/${workId}`,
+          title: "Missing Description",
+          description: "Detail description.",
+          subjects: ["Fantasy"],
+        };
+      },
+      async getWorkEditions(workId) {
+        calls.editionIds.push(workId);
+        return { size: 0, entries: [] };
+      },
+    };
+    const googleBooks: GoogleBooksSource = {
+      async lookupByIsbn() {
+        return { totalItems: 0, items: [] };
+      },
+      async lookupByTitleAuthor() {
+        return { totalItems: 0, items: [] };
+      },
+    };
+
+    const result = await ingestCatalog({
+      openLibrary,
+      googleBooks,
+      detailPolicy: "search_first",
+      queryPlan: [{ category: "science", subject: "Science", limit: 10 }],
+      quota: {
+        targetWorks: 2,
+        minPerCategory: 0,
+        maxPerCategory: 2,
+        maxCategoryShare: 1,
+        seed: "search-first-seed",
+      },
+      timestamp: "2026-12-17T00:00:00.000Z",
+    });
+
+    expect(calls.workIds).toEqual(["OL11W"]);
+    expect(calls.editionIds).toEqual([]);
+    expect(result.works).toHaveLength(2);
+    expect(result.works.find((work) => work.id === "ol-OL10W")).toMatchObject({
+      description: "Search description.",
+    });
+    expect(
+      result.works.find((work) => work.id === "ol-OL10W")?.editions.map(
+        (edition) => edition.editionId
+      )
+    ).toEqual(["OL100M"]);
+    expect(result.works.find((work) => work.id === "ol-OL11W")).toMatchObject({
+      description: "Detail description.",
+    });
+  });
+
+  test("search_first skips detail calls once complete search records cover the target", async () => {
+    let detailCalls = 0;
+    const openLibrary: OpenLibrarySource = {
+      async searchWorks() {
+        return {
+          numFound: 3,
+          start: 0,
+          docs: [
+            {
+              key: "/works/OL20W",
+              title: "Complete One",
+              author_name: ["Author One"],
+              subject: ["Science"],
+              description: "First description.",
+            },
+            {
+              key: "/works/OL21W",
+              title: "Complete Two",
+              author_name: ["Author Two"],
+              subject: ["Science"],
+              description: "Second description.",
+            },
+            {
+              key: "/works/OL22W",
+              title: "No Description",
+              author_name: ["Author Three"],
+              subject: ["Science"],
+            },
+          ],
+        };
+      },
+      async getWork(workId) {
+        detailCalls += 1;
+        throw new Error(`Unexpected detail fetch for ${workId}`);
+      },
+      async getWorkEditions(workId) {
+        detailCalls += 1;
+        throw new Error(`Unexpected edition fetch for ${workId}`);
+      },
+    };
+    const googleBooks: GoogleBooksSource = {
+      async lookupByIsbn() {
+        return { totalItems: 0, items: [] };
+      },
+      async lookupByTitleAuthor() {
+        return { totalItems: 0, items: [] };
+      },
+    };
+
+    const result = await ingestCatalog({
+      openLibrary,
+      googleBooks,
+      detailPolicy: "search_first",
+      queryPlan: [{ category: "science", subject: "Science", limit: 10 }],
+      quota: {
+        targetWorks: 2,
+        minPerCategory: 0,
+        maxPerCategory: 2,
+        maxCategoryShare: 1,
+        seed: "skip-detail-seed",
+      },
+      timestamp: "2026-12-17T00:00:00.000Z",
+    });
+
+    expect(detailCalls).toBe(0);
+    expect(result.works.map((work) => work.id)).toEqual([
+      "ol-OL20W",
+      "ol-OL21W",
+    ]);
+    expect(result.manifest.eligibilityRejections.byReason.missing_description).toBe(
+      1
     );
+  });
+
+  test("defines a deterministic default query plan covering all 15 categories", () => {
+    expect(
+      new Set(DEFAULT_INGESTION_QUERY_PLAN.map((entry) => entry.category)).size
+    ).toBe(15);
     expect(
       DEFAULT_INGESTION_QUERY_PLAN.every(
         (entry) => (entry.subject?.trim() ?? "") !== "" && entry.limit > 0
@@ -1095,14 +1251,14 @@ const cliSearchDoc: OpenLibrarySearchDoc = {
   key: "/works/OL1W",
   title: "CLI Book",
   author_name: ["CLI Author"],
-  subject: ["Science"],
+  subject: ["Physics"],
   first_publish_year: 2022,
 };
 
 function createCliFixture(): IngestionFixtureData {
   return {
     searches: {
-      Science: [cliSearchDoc],
+      Physics: [cliSearchDoc],
     },
     works: {
       OL1W: {
@@ -1139,7 +1295,7 @@ function createCliNetworkFetch(): {
       url.pathname === "/search.json"
     ) {
       const docs =
-        url.searchParams.get("subject") === "Science" ? [cliSearchDoc] : [];
+        url.searchParams.get("subject") === "Physics" ? [cliSearchDoc] : [];
       return jsonResponse({ numFound: docs.length, start: 0, docs });
     }
     if (
