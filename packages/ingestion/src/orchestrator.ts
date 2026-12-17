@@ -23,8 +23,20 @@ import type {
   IngestionManifestBase,
   ManifestQuota,
   QueryPlanManifestEntry,
+  SnapshotCoverage,
+  SnapshotLicensing,
+  SourceLicensingRecord,
   SourceProvenanceSummary,
 } from "./manifest";
+import {
+  GOOGLE_BOOKS_ATTRIBUTION,
+  GOOGLE_BOOKS_LICENSE,
+  GOOGLE_BOOKS_TERMS_URL,
+  OPEN_LIBRARY_ATTRIBUTION,
+  OPEN_LIBRARY_LICENSE,
+  OPEN_LIBRARY_TERMS_URL,
+  SOURCE_TERMS_CHECK_DATE,
+} from "./licensing";
 import {
   normalizeGoogleBooksVolume,
   normalizeOpenLibraryRecord,
@@ -260,9 +272,18 @@ export async function enrichWorksWithGoogleBooks(
     matchedByTitleAuthor: 0,
     weakMatchesRejected: 0,
     notMatched: 0,
+    upstreamFailures: 0,
+    skippedAfterUpstreamFailure: 0,
   };
+  let upstreamFailed = false;
 
   for (const work of works) {
+    if (upstreamFailed) {
+      stats.skippedAfterUpstreamFailure += 1;
+      results.push(work);
+      continue;
+    }
+
     let selected:
       | {
           draft: NormalizedWorkDraft;
@@ -284,35 +305,42 @@ export async function enrichWorksWithGoogleBooks(
       isbnCandidates.push(firstIsbn10.trim());
     }
 
-    for (const isbn of isbnCandidates) {
-      const response = await googleBooks.lookupByIsbn(isbn);
-      const items = response.items ?? [];
-      const match = findStrongGoogleBooksMatch(work, items);
-      if (match !== undefined) {
-        selected = { draft: match, method: "isbn" };
-        break;
+    try {
+      for (const isbn of isbnCandidates) {
+        const response = await googleBooks.lookupByIsbn(isbn);
+        const items = response.items ?? [];
+        const match = findStrongGoogleBooksMatch(work, items);
+        if (match !== undefined) {
+          selected = { draft: match, method: "isbn" };
+          break;
+        }
+        if (items.length > 0) {
+          rejectedWeakMatch = true;
+        }
       }
-      if (items.length > 0) {
-        rejectedWeakMatch = true;
-      }
-    }
 
-    if (
-      selected === undefined &&
-      work.title.trim() !== "" &&
-      (work.authors[0]?.trim() ?? "") !== ""
-    ) {
-      const response = await googleBooks.lookupByTitleAuthor(
-        work.title,
-        work.authors[0]!
-      );
-      const items = response.items ?? [];
-      const match = findStrongGoogleBooksMatch(work, items);
-      if (match !== undefined) {
-        selected = { draft: match, method: "title_author" };
-      } else if (items.length > 0) {
-        rejectedWeakMatch = true;
+      if (
+        selected === undefined &&
+        work.title.trim() !== "" &&
+        (work.authors[0]?.trim() ?? "") !== ""
+      ) {
+        const response = await googleBooks.lookupByTitleAuthor(
+          work.title,
+          work.authors[0]!
+        );
+        const items = response.items ?? [];
+        const match = findStrongGoogleBooksMatch(work, items);
+        if (match !== undefined) {
+          selected = { draft: match, method: "title_author" };
+        } else if (items.length > 0) {
+          rejectedWeakMatch = true;
+        }
       }
+    } catch {
+      stats.upstreamFailures += 1;
+      upstreamFailed = true;
+      results.push(work);
+      continue;
     }
 
     if (rejectedWeakMatch) {
@@ -770,6 +798,8 @@ export async function ingestCatalog(
       eligibleWorks: selection.stats.uncategorized.eligibleWorks,
       selectedWorks: selection.stats.uncategorized.selectedWorks,
     },
+    coverage: summarizeCoverage(works),
+    licensing: summarizeLicensing(works),
   };
 
   return { works, manifest };
@@ -840,6 +870,155 @@ function normalizeTimestamp(value: string): string {
     throw new Error(`Invalid ingestion timestamp: ${value}`);
   }
   return parsed.toISOString();
+}
+
+const POPULAR_MIN_RATINGS = 10;
+
+function summarizeCoverage(works: readonly Work[]): SnapshotCoverage {
+  const coverage: SnapshotCoverage = {
+    required: {
+      total: works.length,
+      valid: 0,
+      withTitle: 0,
+      withValidAuthor: 0,
+      withDescription: 0,
+      withCategoryOrSubject: 0,
+    },
+    optional: {
+      subtitle: 0,
+      publisher: 0,
+      publishedDate: 0,
+      publishedYear: 0,
+      coverUrl: 0,
+      isbn10: 0,
+      isbn13: 0,
+      rating: 0,
+      ratingsCount: 0,
+      editions: 0,
+    },
+    provenance: {
+      withProvenance: 0,
+      withSourceUrl: 0,
+      withLicense: 0,
+      withAttribution: 0,
+    },
+    ratings: {
+      withRating: 0,
+      withRatingsCount: 0,
+      withRatingAndCount: 0,
+      popularEligible: 0,
+      popularMinRatings: POPULAR_MIN_RATINGS,
+    },
+  };
+
+  for (const work of works) {
+    const hasTitle = work.title.trim() !== "";
+    const hasValidAuthor = work.authors.some(
+      (author) => author.trim() !== ""
+    );
+    const hasDescription = work.description.trim() !== "";
+    const hasCategoryOrSubject =
+      work.categories.some((category) => category.trim() !== "") ||
+      work.subjects.some((subject) => subject.trim() !== "");
+    if (hasTitle) coverage.required.withTitle += 1;
+    if (hasValidAuthor) coverage.required.withValidAuthor += 1;
+    if (hasDescription) coverage.required.withDescription += 1;
+    if (hasCategoryOrSubject) coverage.required.withCategoryOrSubject += 1;
+    if (
+      hasTitle &&
+      hasValidAuthor &&
+      hasDescription &&
+      hasCategoryOrSubject
+    ) {
+      coverage.required.valid += 1;
+    }
+
+    if (work.subtitle !== undefined) coverage.optional.subtitle += 1;
+    if (work.publisher !== undefined) coverage.optional.publisher += 1;
+    if (work.publishedDate !== undefined) coverage.optional.publishedDate += 1;
+    if (work.publishedYear !== undefined) coverage.optional.publishedYear += 1;
+    if (work.coverUrl !== undefined) coverage.optional.coverUrl += 1;
+    if (work.isbn10.length > 0) coverage.optional.isbn10 += 1;
+    if (work.isbn13.length > 0) coverage.optional.isbn13 += 1;
+    if (work.rating !== undefined) {
+      coverage.optional.rating += 1;
+      coverage.ratings.withRating += 1;
+    }
+    if (work.ratingsCount !== undefined) {
+      coverage.optional.ratingsCount += 1;
+      coverage.ratings.withRatingsCount += 1;
+    }
+    if (work.rating !== undefined && work.ratingsCount !== undefined) {
+      coverage.ratings.withRatingAndCount += 1;
+    }
+    if (
+      work.rating !== undefined &&
+      (work.ratingsCount ?? 0) >= POPULAR_MIN_RATINGS
+    ) {
+      coverage.ratings.popularEligible += 1;
+    }
+    if (work.editions.length > 0) coverage.optional.editions += 1;
+
+    if (work.provenance.length > 0) coverage.provenance.withProvenance += 1;
+    if (work.sourceUrl !== undefined) coverage.provenance.withSourceUrl += 1;
+    if (work.license !== undefined) coverage.provenance.withLicense += 1;
+    if (work.attribution !== undefined) {
+      coverage.provenance.withAttribution += 1;
+    }
+  }
+
+  return coverage;
+}
+
+function summarizeLicensing(works: readonly Work[]): SnapshotLicensing {
+  const fieldsBySource: Record<SourceName, Set<string>> = {
+    open_library: new Set<string>(),
+    google_books: new Set<string>(),
+  };
+  for (const work of works) {
+    for (const entry of work.provenance) {
+      const target = fieldsBySource[entry.source];
+      for (const field of entry.fields) {
+        target.add(field);
+      }
+    }
+  }
+
+  const toRecord = (
+    source: SourceName,
+    termsUrl: string,
+    license: string,
+    attribution: string,
+    notes: string
+  ): SourceLicensingRecord => ({
+    source,
+    termsUrl,
+    license,
+    attribution,
+    fieldsInSnapshot: [...fieldsBySource[source]].sort(compareStrings),
+    notes,
+  });
+
+  return {
+    checkedAt: SOURCE_TERMS_CHECK_DATE,
+    status: "reviewed",
+    sources: [
+      toRecord(
+        "open_library",
+        OPEN_LIBRARY_TERMS_URL,
+        OPEN_LIBRARY_LICENSE,
+        OPEN_LIBRARY_ATTRIBUTION,
+        "Fetched only through documented JSON APIs with caching and rate limiting; committed snapshot contains normalized metadata and attribution, not raw responses."
+      ),
+      toRecord(
+        "google_books",
+        GOOGLE_BOOKS_TERMS_URL,
+        GOOGLE_BOOKS_LICENSE,
+        GOOGLE_BOOKS_ATTRIBUTION,
+        "Fetched only through the documented Volumes API; stored fields are normalized metadata with attribution (no cover binaries or full text). Fields are listed only when present in this snapshot."
+      ),
+    ],
+  };
 }
 
 function summarizeProvenance(

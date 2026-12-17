@@ -106,6 +106,8 @@ function makeManifestBase(
       matchedByTitleAuthor: 0,
       weakMatchesRejected: 0,
       notMatched: 0,
+      upstreamFailures: 0,
+      skippedAfterUpstreamFailure: 0,
     },
     eligibilityRejections: {
       total: 0,
@@ -124,6 +126,46 @@ function makeManifestBase(
       googleEnrichedWorks: 0,
     },
     uncategorized: { eligibleWorks: 0, selectedWorks: 0 },
+    coverage: {
+      required: {
+        total: 0,
+        valid: 0,
+        withTitle: 0,
+        withValidAuthor: 0,
+        withDescription: 0,
+        withCategoryOrSubject: 0,
+      },
+      optional: {
+        subtitle: 0,
+        publisher: 0,
+        publishedDate: 0,
+        publishedYear: 0,
+        coverUrl: 0,
+        isbn10: 0,
+        isbn13: 0,
+        rating: 0,
+        ratingsCount: 0,
+        editions: 0,
+      },
+      provenance: {
+        withProvenance: 0,
+        withSourceUrl: 0,
+        withLicense: 0,
+        withAttribution: 0,
+      },
+      ratings: {
+        withRating: 0,
+        withRatingsCount: 0,
+        withRatingAndCount: 0,
+        popularEligible: 0,
+        popularMinRatings: 10,
+      },
+    },
+    licensing: {
+      checkedAt: "2026-12-17",
+      status: "reviewed",
+      sources: [],
+    },
     ...overrides,
   };
 }
@@ -316,6 +358,8 @@ describe("Google Books enrichment precedence", () => {
       matchedByTitleAuthor: 0,
       weakMatchesRejected: 0,
       notMatched: 0,
+      upstreamFailures: 0,
+      skippedAfterUpstreamFailure: 0,
     });
     const enriched = result.works[0]!;
     expect(enriched).toMatchObject({
@@ -408,6 +452,8 @@ describe("Google Books enrichment precedence", () => {
       matchedByTitleAuthor: 1,
       weakMatchesRejected: 0,
       notMatched: 0,
+      upstreamFailures: 0,
+      skippedAfterUpstreamFailure: 0,
     });
     const enriched = result.works[0]!;
     expect(enriched).toMatchObject({
@@ -438,6 +484,45 @@ describe("Google Books enrichment precedence", () => {
         "ratingsCount",
       ])
     );
+  });
+
+  test("records Google Books upstream failure and skips remaining lookups", async () => {
+    const works = [
+      makeDraft("work-a", {
+        title: "First Book",
+        authors: ["First Author"],
+        isbn13: ["9780131103627"],
+      }),
+      makeDraft("work-b", {
+        title: "Second Book",
+        authors: ["Second Author"],
+        isbn13: ["9780306406157"],
+      }),
+    ];
+    let calls = 0;
+    const googleBooks: GoogleBooksSource = {
+      async lookupByIsbn() {
+        calls += 1;
+        throw new Error("Google Books quota exhausted");
+      },
+      async lookupByTitleAuthor() {
+        calls += 1;
+        throw new Error("Google Books quota exhausted");
+      },
+    };
+
+    const result = await enrichWorksWithGoogleBooks(works, googleBooks);
+
+    expect(calls).toBe(1);
+    expect(result.works).toEqual(works);
+    expect(result.stats).toEqual({
+      matchedByIsbn: 0,
+      matchedByTitleAuthor: 0,
+      weakMatchesRejected: 0,
+      notMatched: 0,
+      upstreamFailures: 1,
+      skippedAfterUpstreamFailure: 1,
+    });
   });
 
   test("rejects weak title/author matches without merging metadata", async () => {
@@ -483,6 +568,8 @@ describe("Google Books enrichment precedence", () => {
       matchedByTitleAuthor: 0,
       weakMatchesRejected: 1,
       notMatched: 1,
+      upstreamFailures: 0,
+      skippedAfterUpstreamFailure: 0,
     });
   });
 });
@@ -832,6 +919,8 @@ describe("ingestCatalog orchestration", () => {
         matchedByTitleAuthor: 1,
         weakMatchesRejected: 0,
         notMatched: 1,
+        upstreamFailures: 0,
+        skippedAfterUpstreamFailure: 0,
       },
       eligibilityRejections: {
         total: 1,
@@ -856,6 +945,52 @@ describe("ingestCatalog orchestration", () => {
       },
       uncategorized: { eligibleWorks: 0, selectedWorks: 0 },
     });
+    expect(first.manifest.coverage).toMatchObject({
+      required: {
+        total: 2,
+        valid: 2,
+        withTitle: 2,
+        withValidAuthor: 2,
+        withDescription: 2,
+        withCategoryOrSubject: 2,
+      },
+      ratings: {
+        withRating: 2,
+        withRatingsCount: 2,
+        withRatingAndCount: 2,
+        popularEligible: 2,
+        popularMinRatings: 10,
+      },
+    });
+    expect(first.manifest.coverage.optional.editions).toBe(1);
+    expect(first.manifest.coverage.provenance).toEqual({
+      withProvenance: 2,
+      withSourceUrl: 2,
+      withLicense: 2,
+      withAttribution: 2,
+    });
+    expect(first.manifest.licensing).toMatchObject({
+      checkedAt: "2026-12-17",
+      status: "reviewed",
+    });
+    expect(first.manifest.licensing.sources.map((entry) => entry.source)).toEqual([
+      "open_library",
+      "google_books",
+    ]);
+    const openLibraryLicense = first.manifest.licensing.sources.find(
+      (entry) => entry.source === "open_library"
+    );
+    expect(openLibraryLicense?.termsUrl).toBe(
+      "https://openlibrary.org/developers/api"
+    );
+    expect(openLibraryLicense?.fieldsInSnapshot).toContain("title");
+    const googleLicense = first.manifest.licensing.sources.find(
+      (entry) => entry.source === "google_books"
+    );
+    expect(googleLicense?.termsUrl).toBe(
+      "https://developers.google.com/books/terms"
+    );
+    expect(googleLicense?.fieldsInSnapshot).toContain("description");
     expect(first.manifest.categoryCoverage).toHaveLength(15);
     const coverage = Object.fromEntries(
       first.manifest.categoryCoverage.map((entry) => [entry.slug, entry])

@@ -24,6 +24,8 @@ export interface EnrichmentStats {
   matchedByTitleAuthor: number;
   weakMatchesRejected: number;
   notMatched: number;
+  upstreamFailures: number;
+  skippedAfterUpstreamFailure: number;
 }
 
 export interface CategoryCoverageEntry {
@@ -69,6 +71,57 @@ export interface ManifestQuota {
   seed: string;
 }
 
+export interface SnapshotCoverage {
+  required: {
+    total: number;
+    valid: number;
+    withTitle: number;
+    withValidAuthor: number;
+    withDescription: number;
+    withCategoryOrSubject: number;
+  };
+  optional: {
+    subtitle: number;
+    publisher: number;
+    publishedDate: number;
+    publishedYear: number;
+    coverUrl: number;
+    isbn10: number;
+    isbn13: number;
+    rating: number;
+    ratingsCount: number;
+    editions: number;
+  };
+  provenance: {
+    withProvenance: number;
+    withSourceUrl: number;
+    withLicense: number;
+    withAttribution: number;
+  };
+  ratings: {
+    withRating: number;
+    withRatingsCount: number;
+    withRatingAndCount: number;
+    popularEligible: number;
+    popularMinRatings: number;
+  };
+}
+
+export interface SourceLicensingRecord {
+  source: SourceName;
+  termsUrl: string;
+  license: string;
+  attribution: string;
+  fieldsInSnapshot: string[];
+  notes: string;
+}
+
+export interface SnapshotLicensing {
+  checkedAt: string;
+  status: "reviewed";
+  sources: SourceLicensingRecord[];
+}
+
 export interface IngestionManifestBase {
   schemaVersion: 1;
   generatedAt: string;
@@ -84,6 +137,8 @@ export interface IngestionManifestBase {
     eligibleWorks: number;
     selectedWorks: number;
   };
+  coverage: SnapshotCoverage;
+  licensing: SnapshotLicensing;
 }
 
 export interface IngestionManifest extends IngestionManifestBase {
