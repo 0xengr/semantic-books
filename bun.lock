@@ -21,7 +21,11 @@
       "name": "@semantic-books/api",
       "version": "0.0.0",
       "dependencies": {
+        "@semantic-books/embeddings": "workspace:*",
+        "@semantic-books/engine": "workspace:*",
+        "@semantic-books/schemas": "workspace:*",
         "hono": "^5.0.3",
+        "zod": "^4.6.7",
       },
     },
     "apps/web": {
@@ -30,6 +34,7 @@
       "dependencies": {
         "@base-ui/react": "^1.9.0",
         "@phosphor-icons/react": "^2.1.10",
+        "@semantic-books/schemas": "workspace:*",
         "class-variance-authority": "^0.7.1",
         "cn": "^0.5.2",
         "next": "16.4.6",

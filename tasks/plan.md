@@ -93,7 +93,7 @@ Data/evaluation work can begin once the snapshot exists; frontend can begin once
 ### Phase 5 — Frontend
 - [x] **Task 21:** Study visual references and write the UI design contract
 - [x] **Task 22:** Implement editorial design tokens, typography, and app shell
-- [ ] **Task 23:** Build shared book card, cover fallback, similarity indicator, and page state components
+- [x] **Task 23:** Build shared book card, cover fallback, similarity indicator, and page state components
 - [ ] **Checkpoint I (Tasks 21–23):** Design contract reviewed; shell and components build and pass accessibility/responsive spot checks
 
 - [ ] **Task 24:** Build search-first home page with examples, categories, and popular books

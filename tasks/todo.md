@@ -503,13 +503,13 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 **Description:** Implement reusable presentation components: BookCover with placeholder fallback, BookCard, SimilarityIndicator with explanatory copy, and loading skeleton/empty/error components.
 
 **Acceptance criteria:**
-- [ ] BookCard renders cover/title/authors/description/category and only shows rating when present and similarity only when non-null.
-- [ ] SimilarityIndicator displays decimal value and clear non-probability/non-percentage label; cover fallback is accessible.
-- [ ] State components expose proper roles (`status`, `alert`, `aria-busy`), skeleton loading, and retry action; no inline arbitrary styling.
+- [x] BookCard renders cover/title/authors/description/category and only shows rating when present and similarity only when non-null.
+- [x] SimilarityIndicator displays decimal value and clear non-probability/non-percentage label; cover fallback is accessible.
+- [x] State components expose proper roles (`status`, `alert`, `aria-busy`), skeleton loading, and retry action; no inline arbitrary styling.
 
 **Verification:**
-- [ ] Run: `bun run build` and `bun run typecheck`.
-- [ ] Manual spot check of states and labels for accessibility/semantics.
+- [x] Run: `bun run build` and `bun run typecheck`.
+- [x] Manual spot check of states and labels for accessibility/semantics.
 
 **Dependencies:** Tasks 22, 5  
 **Files likely touched:** `apps/web/components/book-cover.tsx`, `apps/web/components/book-card.tsx`, `apps/web/components/similarity-indicator.tsx`, `apps/web/components/states.tsx`  
@@ -519,8 +519,8 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 
 ## Checkpoint I: After Tasks 21–23
 
-- [ ] Design contract reviewed and reflected in tokens/shell/components.
-- [ ] Shell and components build; keyboard/focus, contrast, and responsive spot checks pass.
+- [x] Design contract reviewed and reflected in tokens/shell/components.
+- [x] Shell and components build; keyboard/focus, contrast, and responsive spot checks pass.
 
 ---
 
