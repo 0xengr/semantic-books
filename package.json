@@ -9,6 +9,7 @@
     "build": "bun run --filter './apps/*' build",
     "start": "bun run --filter './apps/web' start",
     "ingest": "bun packages/ingestion/src/cli.ts",
+    "validate:snapshot": "bun scripts/validate-snapshot.ts",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "test": "bun test",
