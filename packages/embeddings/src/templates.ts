@@ -19,7 +19,12 @@ export type DocumentTemplateInput = Pick<
   | "description"
 >;
 
-export function normalizeTemplateText(value: string): string {
+export function normalizeTemplateText(
+  value: string | null | undefined
+): string {
+  if (typeof value !== "string") {
+    return "";
+  }
   return value.replace(/\s+/g, " ").trim();
 }
 
