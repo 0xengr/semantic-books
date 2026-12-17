@@ -548,13 +548,13 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 **Description:** Build `/search` as a server-rendered URL-driven page using search params, displaying result cards, retrieval/exact status, missing-book notice with labeled alternatives, pagination display, plus loading/error routes.
 
 **Acceptance criteria:**
-- [ ] URL query/mode/filters/page drive the API request and rendered results; reload/back/forward preserve state.
-- [ ] `not_in_catalog`, `excluded_by_filters`, and `matched` statuses display correct notices; `not_in_catalog` alternatives are labeled.
-- [ ] Loading skeleton, API error with retry, and empty-results state are handled; similarity shown only when non-null.
+- [x] URL query/mode/filters/page drive the API request and rendered results; reload/back/forward preserve state.
+- [x] `not_in_catalog`, `excluded_by_filters`, and `matched` statuses display correct notices; `not_in_catalog` alternatives are labeled.
+- [x] Loading skeleton, API error with retry, and empty-results state are handled; similarity shown only when non-null.
 
 **Verification:**
-- [ ] Run: `bun run build`.
-- [ ] Browser checks: exact hit, missing title, no results, invalid params, API failure.
+- [x] Run: `bun run build`.
+- [x] Browser checks: exact hit, missing title, no results, invalid params, API failure.
 
 **Dependencies:** Task 24  
 **Files likely touched:** `apps/web/app/search/page.tsx`, `apps/web/app/search/loading.tsx`, `apps/web/app/search/error.tsx`, `apps/web/components/search-results.tsx`, `apps/web/components/exact-match-notice.tsx`  

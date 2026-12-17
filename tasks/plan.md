@@ -97,7 +97,7 @@ Data/evaluation work can begin once the snapshot exists; frontend can begin once
 - [ ] **Checkpoint I (Tasks 21–23):** Design contract reviewed; shell and components build and pass accessibility/responsive spot checks
 
 - [x] **Task 24:** Build search-first home page with examples, categories, and popular books
-- [ ] **Task 25:** Build URL-driven search results page with exact/missing notices and states
+- [x] **Task 25:** Build URL-driven search results page with exact/missing notices and states
 - [ ] **Task 26:** Build mode selector, filters, mobile drawer, and pagination
 - [ ] **Checkpoint J (Tasks 24–26):** Search flow works end-to-end from home to filtered/paginated results with shareable URLs
 

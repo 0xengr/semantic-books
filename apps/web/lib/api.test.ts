@@ -1,6 +1,15 @@
 import { describe, expect, it } from "bun:test"
 
-import { ApiError, getCategories, getPopularBooks } from "./api"
+import {
+  ApiError,
+  buildClearFiltersHref,
+  buildSearchApiQuery,
+  formatApiError,
+  getCategories,
+  getPopularBooks,
+  hasSearchCriteria,
+  searchBooks,
+} from "./api"
 
 describe("getCategories", () => {
   it("fetches categories from the configured API base URL and parses the response", async () => {
@@ -90,5 +99,146 @@ describe("getPopularBooks", () => {
     expect(requestedUrl).toBe("http://api.test/api/books/popular?limit=6")
     expect(response.basis).toBe("bayesian_rating")
     expect(response.items[0]?.title).toBe("The Unquiet Mind")
+  })
+})
+
+describe("buildSearchApiQuery", () => {
+  it("keeps search and filter parameters and joins category variants", () => {
+    const query = buildSearchApiQuery({
+      q: "  memory and attention  ",
+      mode: "semantic",
+      category: ["psychology", "science,technology"],
+      author: "Ada Reader",
+      yearFrom: "1990",
+      page: "2",
+      empty: "",
+    })
+
+    const params = new URLSearchParams(query)
+    expect(params.get("q")).toBe("memory and attention")
+    expect(params.get("mode")).toBe("semantic")
+    expect(params.getAll("category")).toEqual([
+      "psychology",
+      "science",
+      "technology",
+    ])
+    expect(params.get("author")).toBe("Ada Reader")
+    expect(params.get("yearFrom")).toBe("1990")
+    expect(params.get("page")).toBe("2")
+    expect(params.has("empty")).toBe(false)
+  })
+})
+
+describe("hasSearchCriteria", () => {
+  it("is true for a query or any active filter and false for empty params", () => {
+    expect(hasSearchCriteria({})).toBe(false)
+    expect(hasSearchCriteria({ q: "  " })).toBe(false)
+    expect(hasSearchCriteria({ q: "memory" })).toBe(true)
+    expect(hasSearchCriteria({ category: "poetry" })).toBe(true)
+    expect(hasSearchCriteria({ minRating: "4" })).toBe(true)
+  })
+})
+
+describe("buildClearFiltersHref", () => {
+  it("removes filters and page while preserving the query and mode", () => {
+    const href = buildClearFiltersHref({
+      q: "memory",
+      mode: "semantic",
+      category: "poetry",
+      author: "Ada",
+      yearFrom: "1990",
+      minRating: "4",
+      page: "3",
+      limit: "10",
+    })
+
+    expect(href).toBe("/search?q=memory&mode=semantic")
+    expect(buildClearFiltersHref({ category: "poetry" })).toBe("/search")
+  })
+})
+
+describe("searchBooks", () => {
+  it("requests the search endpoint with query params and parses the response", async () => {
+    let requestedUrl = ""
+    const fakeFetch = async (input: string | URL | Request) => {
+      requestedUrl = String(input)
+      return new Response(
+        JSON.stringify({
+          query: "memory",
+          mode: "auto",
+          retrievalMode: "hybrid",
+          exactMatch: {
+            status: "not_in_catalog",
+            queryKind: "title",
+            workIds: [],
+          },
+          results: [
+            {
+              book: {
+                id: "ol-OL1W",
+                title: "The Unquiet Mind",
+                authors: ["Ada Reader"],
+                description: "A careful look at memory and attention.",
+                categories: ["Psychology"],
+              },
+              similarity: 0.84,
+              matchTypes: ["semantic", "lexical"],
+            },
+          ],
+          pagination: { page: 1, limit: 20, total: 1, hasMore: false },
+          filters: {},
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    }
+
+    const response = await searchBooks("q=memory&mode=auto", {
+      baseUrl: "http://api.test",
+      fetchImpl: fakeFetch,
+    })
+
+    expect(requestedUrl).toBe("http://api.test/api/books/search?q=memory&mode=auto")
+    expect(response.results[0]?.book.title).toBe("The Unquiet Mind")
+    expect(response.results[0]?.similarity).toBe(0.84)
+  })
+
+  it("maps a 400 validation envelope to an ApiError and formats its issues", async () => {
+    const fakeFetch = async () =>
+      new Response(
+        JSON.stringify({
+          error: {
+            code: "invalid_request",
+            message: "Invalid request parameters",
+            details: {
+              issues: [
+                {
+                  path: ["yearFrom"],
+                  code: "too_small",
+                  message: "Too small",
+                },
+              ],
+            },
+          },
+        }),
+        { status: 400, headers: { "content-type": "application/json" } }
+      )
+
+    let caught: unknown
+    try {
+      await searchBooks("yearFrom=12", {
+        baseUrl: "http://api.test",
+        fetchImpl: fakeFetch,
+      })
+    } catch (error) {
+      caught = error
+    }
+
+    expect(caught).toBeInstanceOf(ApiError)
+    expect(caught).toMatchObject({
+      status: 400,
+      code: "invalid_request",
+    })
+    expect(formatApiError(caught as ApiError)).toContain("yearFrom")
+    expect(formatApiError(caught as ApiError)).toContain("Too small")
   })
 })
