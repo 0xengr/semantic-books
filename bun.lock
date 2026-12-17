@@ -50,6 +50,10 @@
         "typescript": "^5",
       },
     },
+    "packages/ingestion": {
+      "name": "@semantic-books/ingestion",
+      "version": "0.0.0",
+    },
     "packages/schemas": {
       "name": "@semantic-books/schemas",
       "version": "0.0.0",
@@ -316,6 +320,8 @@
     "@sec-ant/readable-stream": ["@sec-ant/readable-stream@0.4.1", "", {}, "sha512-831qok9r2t8AlxLko40y2ebgSDhenenCatLVeW/uBtnHPyhHOvG0C7TvfgecV+wHzIm5KUICgzmVpWS+IMEAeg=="],
 
     "@semantic-books/api": ["@semantic-books/api@workspace:apps/api"],
+
+    "@semantic-books/ingestion": ["@semantic-books/ingestion@workspace:packages/ingestion"],
 
     "@semantic-books/schemas": ["@semantic-books/schemas@workspace:packages/schemas"],
 
