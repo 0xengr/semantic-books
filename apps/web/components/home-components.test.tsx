@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test"
+import { describe, expect, it, mock } from "bun:test"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import type { BookSummary, Category } from "@semantic-books/schemas"
@@ -29,6 +29,7 @@ describe("SearchForm", () => {
 
     expect(html).toContain('action="/search"')
     expect(html).toContain('method="get"')
+    expect(html).toContain('aria-label="Search the catalog"')
     expect(html).toContain('for="search-query"')
     expect(html).toContain('id="search-query"')
     expect(html).toContain('name="q"')
@@ -43,6 +44,19 @@ describe("SearchForm", () => {
 
     expect(html).toContain('id="page-search"')
     expect(html).toContain('value="memory and attention"')
+  })
+
+  it("labels the header search landmark distinctly from the page search", async () => {
+    mock.module("next/navigation", () => ({
+      usePathname: () => "/search",
+      useRouter: () => ({ push: () => {} }),
+      useSearchParams: () => new URLSearchParams(),
+    }))
+    const { SiteHeader } = await import("./site-header")
+    const html = renderToStaticMarkup(<SiteHeader />)
+
+    expect(html).toContain('role="search"')
+    expect(html).toContain('aria-label="Site search"')
   })
 })
 

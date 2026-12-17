@@ -102,7 +102,7 @@ Data/evaluation work can begin once the snapshot exists; frontend can begin once
 - [x] **Checkpoint J (Tasks 24–26):** Search flow works end-to-end from home to filtered/paginated results with shareable URLs
 
 - [x] **Task 27:** Build book detail page with metadata, provenance, editions, and similar books
-- [ ] **Task 28:** Complete UI accessibility, responsive, and state verification and fixes
+- [x] **Task 28:** Complete UI accessibility, responsive, and state verification and fixes
 - [ ] **Checkpoint K (Tasks 27–28):** All three pages work at 320/768/1024/1440 px, keyboard/axe checks pass, all states handled; owner review
 
 ### Phase 6 — Evaluation

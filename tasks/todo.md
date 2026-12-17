@@ -612,13 +612,13 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 **Description:** Run a structured audit of all three pages: keyboard navigation/focus, screen-reader structure, axe checks, responsive layouts, loading/empty/error/404 states, similarity copy, and contrast. Fix defects found.
 
 **Acceptance criteria:**
-- [ ] All interactive elements are keyboard accessible; focus order/visibility works; drawer/dialog follows APG pattern.
-- [ ] Layouts verified at 320, 768, 1024, 1440 px; all required states and fallback content are handled.
-- [ ] Accessibility checks show no serious/critical violations (or exceptions are documented with rationale); verification log records what was run and what could not run.
+- [x] All interactive elements are keyboard accessible; focus order/visibility works; drawer/dialog follows APG pattern.
+- [x] Layouts verified at 320, 768, 1024, 1440 px; all required states and fallback content are handled.
+- [x] Accessibility checks show no serious/critical violations (or exceptions are documented with rationale); verification log records what was run and what could not run.
 
 **Verification:**
-- [ ] Run: `bun run lint`, `bun run typecheck`, `bun run build`.
-- [ ] Manual browser + keyboard + axe checks on all pages; record in `docs/ui/verification.md`.
+- [x] Run: `bun run lint`, `bun run typecheck`, `bun run build`.
+- [x] Manual browser + keyboard + axe checks on all pages; record in `docs/ui/verification.md`.
 
 **Dependencies:** Tasks 24–27  
 **Files likely touched:** `docs/ui/verification.md` and up to 4 affected components/pages per fix (split larger fixes into follow-up tasks)  

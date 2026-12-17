@@ -292,7 +292,7 @@ export default async function BookDetailPage({ params }: BookPageProps) {
                 {work.provenance.map((entry, index) => (
                   <li
                     key={`${entry.source}-${entry.sourceId}-${index}`}
-                    className="rounded-sm border border-border bg-surface p-4 text-sm"
+                    className="rounded-sm border border-border bg-surface p-4 text-sm break-words"
                   >
                     <p className="font-medium text-foreground">
                       {sourceDisplayName(entry.source)}{" "}

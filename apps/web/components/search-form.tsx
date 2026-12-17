@@ -20,6 +20,7 @@ export function SearchForm({
       action="/search"
       method="get"
       role="search"
+      aria-label={label}
       className={cn("w-full", className)}
     >
       <label

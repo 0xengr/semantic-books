@@ -58,6 +58,7 @@ export function SiteHeader() {
             action="/search"
             method="get"
             role="search"
+            aria-label="Site search"
             className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto"
           >
             <label htmlFor="site-search" className="sr-only">

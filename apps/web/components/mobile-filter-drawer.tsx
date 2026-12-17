@@ -134,7 +134,7 @@ export function MobileFilterDrawer({
             aria-modal="true"
             aria-labelledby="mobile-filter-drawer-title"
             tabIndex={-1}
-            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col overflow-y-auto border-l border-border bg-background p-5 shadow-lg"
+            className="fixed inset-y-0 right-0 z-50 flex w-11/12 max-w-sm flex-col overflow-y-auto border-l border-border bg-background p-5 shadow-lg"
           >
             <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
               <h2
