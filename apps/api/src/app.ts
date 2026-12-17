@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { createApiContext, type ApiContext } from "./context";
 import { createBooksRoutes } from "./routes/books";
+import { createCategoriesRoutes } from "./routes/categories";
 
 export type ApiContextInput =
   | ApiContext
@@ -13,6 +14,7 @@ export function createApp(context: ApiContextInput): Hono {
 
   app.get("/health", (c) => c.json({ status: "ok" }));
   app.route("/api/books", createBooksRoutes(resolveContext));
+  app.route("/api/categories", createCategoriesRoutes(resolveContext));
 
   return app;
 }
