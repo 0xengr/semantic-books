@@ -52,7 +52,7 @@ Data/evaluation work can begin once the snapshot exists; frontend can begin once
 ### Phase 0 — Compatibility Gates
 - [x] **Task 1:** Verify OpenCode Go embedding access and record adapter facts
 - [x] **Task 2:** Verify LanceDB vector + FTS and Next/Hono workspace under Bun
-- [ ] **Checkpoint A (Tasks 1–2):** Go/no-go stack facts recorded; no unresolved compatibility blocker
+- [x] **Checkpoint A (Tasks 1–2):** Go/no-go stack facts recorded; no unresolved compatibility blocker
 
 ### Phase 1 — Foundation
 - [x] **Task 3:** Establish Bun workspace root and Hono API skeleton
@@ -71,13 +71,13 @@ Data/evaluation work can begin once the snapshot exists; frontend can begin once
 - [x] **Checkpoint D (Tasks 9–10):** Snapshot and manifest committed; quota/eligibility report reviewed by owner before embedding
 
 ### Phase 3 — Embeddings and LanceDB
-- [ ] **Task 11:** Implement embedding provider interface, versioned templates, and OpenCode Go adapter
-- [ ] **Task 12:** Implement LanceDB schema, repository, and FTS/vector index setup
-- [ ] **Task 13:** Implement idempotent batch embedding and index-build CLI
-- [ ] **Checkpoint E (Tasks 11–13):** Embedding/index pipeline passes tests with a fake provider; no-op rebuild verified
+- [x] **Task 11:** Implement embedding provider interface, versioned templates, and OpenCode Go adapter
+- [x] **Task 12:** Implement LanceDB schema, repository, and FTS/vector index setup
+- [x] **Task 13:** Implement idempotent batch embedding and index-build CLI
+- [x] **Checkpoint E (Tasks 11–13):** Embedding/index pipeline passes tests with a fake provider; no-op rebuild verified
 
-- [ ] **Task 14:** Build the real embedding index and verify vectors/similarity semantics
-- [ ] **Checkpoint F (Task 14):** Every eligible work embedded with version metadata; cosine semantics verified on real data
+- [x] **Task 14:** Build the real embedding index and verify vectors/similarity semantics
+- [x] **Checkpoint F (Task 14):** Every eligible work embedded with version metadata; cosine semantics verified on real data
 
 ### Phase 4 — Retrieval Engine and API
 - [x] **Task 15:** Implement title/ISBN normalization and filter-aware exact-match tier
@@ -112,10 +112,10 @@ Data/evaluation work can begin once the snapshot exists; frontend can begin once
 - [x] **Checkpoint L (Tasks 29–31):** `bun run eval` meets all spec thresholds and the report is committed; owner reviews results
 
 ### Phase 7 — Delivery
-- [ ] **Task 32:** Package API and web with Docker and Compose
-- [ ] **Task 33:** Write README, data-source/licensing, and deployment documentation
-- [ ] **Task 34:** Run final verification, prepare deployment, and deploy with owner credentials
-- [ ] **Checkpoint M (Tasks 32–34):** All success criteria in spec §19 verified; local Docker flow works; public URL live or gap explicitly documented
+- [x] **Task 32:** Package API and web with Docker and Compose
+- [x] **Task 33:** Write README, data-source/licensing, and deployment documentation
+- [x] **Task 34:** Run final verification, prepare deployment, and deploy with owner credentials
+- [x] **Checkpoint M (Tasks 32–34):** All success criteria in spec §19 verified; local Docker flow works; public URL live or gap explicitly documented
 
 ## Verification Strategy
 

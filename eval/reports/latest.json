@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T15:22:20.906Z",
+  "generatedAt": "2026-12-17T16:11:23.370Z",
   "evalSet": {
     "path": "eval/eval-set.json",
     "revision": 1,
@@ -33,15 +33,15 @@
         },
         "semantic": {
           "precisionAt10": 0.2800000000000001,
-          "recallAt20": 0.85,
-          "ndcgAt10": 0.6461806106445859,
-          "mrr": 0.7721708683473391
+          "recallAt20": 0.8541666666666666,
+          "ndcgAt10": 0.6469012412920784,
+          "mrr": 0.7720220588235294
         },
         "hybrid": {
-          "precisionAt10": 0.28500000000000014,
+          "precisionAt10": 0.2833333333333335,
           "recallAt20": 0.8125,
-          "ndcgAt10": 0.6582098489890261,
-          "mrr": 0.768459595959596
+          "ndcgAt10": 0.6588123322999855,
+          "mrr": 0.7684815257841574
         }
       },
       "semanticContribution": {
@@ -86,17 +86,17 @@
       "id": "hybrid_ndcg10_gain",
       "description": "Hybrid NDCG@10 must be at least lexical NDCG@10 + 0.1",
       "passed": true,
-      "actual": 0.2508030891118995,
+      "actual": 0.2514055724228589,
       "expected": 0.1,
-      "details": "hybrid=0.658, lexical=0.407"
+      "details": "hybrid=0.659, lexical=0.407"
     },
     {
       "id": "hybrid_not_below_semantic",
       "description": "Hybrid NDCG@10 must not underperform semantic-only NDCG@10",
       "passed": true,
-      "actual": 0.6582098489890261,
-      "expected": 0.6461806106445859,
-      "details": "hybrid=0.658, semantic=0.646"
+      "actual": 0.6588123322999855,
+      "expected": 0.6469012412920784,
+      "details": "hybrid=0.659, semantic=0.647"
     },
     {
       "id": "semantic_contribution",
@@ -430,7 +430,7 @@
         "semantic": {
           "precisionAt10": 0.4,
           "recallAt20": 1,
-          "ndcgAt10": 0.9924746272747981,
+          "ndcgAt10": 1,
           "mrr": 1
         },
         "hybrid": {
@@ -472,20 +472,20 @@
             "grade": 1
           },
           {
-            "workId": "ol-OL20925041W",
-            "title": "What Tech Calls Thinking",
-            "authors": [
-              "Adrian Daub"
-            ],
-            "grade": null
-          },
-          {
             "workId": "ol-OL137911W",
             "title": "Technopoly",
             "authors": [
               "Neil Postman"
             ],
             "grade": 1
+          },
+          {
+            "workId": "ol-OL20925041W",
+            "title": "What Tech Calls Thinking",
+            "authors": [
+              "Adrian Daub"
+            ],
+            "grade": null
           }
         ],
         "hybrid": [
@@ -522,10 +522,10 @@
             "grade": null
           },
           {
-            "workId": "ol-OL20925041W",
-            "title": "What Tech Calls Thinking",
+            "workId": "ol-OL669220W",
+            "title": "The real world of technology",
             "authors": [
-              "Adrian Daub"
+              "Ursula M. Franklin"
             ],
             "grade": null
           }
@@ -1192,7 +1192,7 @@
         "hybrid": {
           "precisionAt10": 0.3,
           "recallAt20": 0.75,
-          "ndcgAt10": 0.5598013006534047,
+          "ndcgAt10": 0.5659652430813784,
           "mrr": 0.5
         }
       },
@@ -1318,7 +1318,7 @@
           "precisionAt10": 0,
           "recallAt20": 0,
           "ndcgAt10": 0,
-          "mrr": 0.025
+          "mrr": 0.02631578947368421
         }
       },
       "retrievedCounts": {
@@ -1820,9 +1820,9 @@
         },
         "semantic": {
           "precisionAt10": 0,
-          "recallAt20": 0.25,
+          "recallAt20": 0.5,
           "ndcgAt10": 0,
-          "mrr": 0.07142857142857142
+          "mrr": 0.0625
         },
         "hybrid": {
           "precisionAt10": 0.1,
@@ -2364,16 +2364,16 @@
             "grade": null
           },
           {
-            "workId": "ol-OL28954802W",
-            "title": "The Locked Door",
+            "workId": "ol-OL37889158W",
+            "title": "The Boyfriend",
             "authors": [
               "Freida McFadden"
             ],
             "grade": null
           },
           {
-            "workId": "ol-OL37889158W",
-            "title": "The Boyfriend",
+            "workId": "ol-OL28954802W",
+            "title": "The Locked Door",
             "authors": [
               "Freida McFadden"
             ],
@@ -3599,13 +3599,13 @@
         "semantic": {
           "precisionAt10": 0.2,
           "recallAt20": 0.75,
-          "ndcgAt10": 0.7370232448816235,
+          "ndcgAt10": 0.7727357110059825,
           "mrr": 1
         },
         "hybrid": {
           "precisionAt10": 0.4,
           "recallAt20": 1,
-          "ndcgAt10": 0.8045237285773317,
+          "ndcgAt10": 0.8855958536124031,
           "mrr": 1
         }
       },
@@ -3633,20 +3633,20 @@
             "grade": null
           },
           {
-            "workId": "ol-OL20054781W",
-            "title": "Hacking growth",
-            "authors": [
-              "Sean Ellis"
-            ],
-            "grade": null
-          },
-          {
             "workId": "ol-OL16818208W",
             "title": "The Hard Thing About Hard Things",
             "authors": [
               "Ben Horowitz"
             ],
             "grade": 2
+          },
+          {
+            "workId": "ol-OL20054781W",
+            "title": "Hacking growth",
+            "authors": [
+              "Sean Ellis"
+            ],
+            "grade": null
           },
           {
             "workId": "ol-OL30693W",
@@ -3675,18 +3675,20 @@
             "grade": null
           },
           {
-            "workId": "ol-OL20054781W",
-            "title": "Hacking growth",
+            "workId": "ol-OL16818208W",
+            "title": "The Hard Thing About Hard Things",
             "authors": [
-              "Sean Ellis"
+              "Ben Horowitz"
             ],
-            "grade": null
+            "grade": 2
           },
           {
-            "workId": "ol-OL514941W",
-            "title": "Small business for dummies",
+            "workId": "ol-OL17353358W",
+            "title": "Sprint",
             "authors": [
-              "Eric Tyson"
+              "Jake Knapp",
+              "John Zeratsky",
+              "Braden Kowitz"
             ],
             "grade": null
           },
@@ -4361,9 +4363,9 @@
           "mrr": 0.5
         },
         "hybrid": {
-          "precisionAt10": 0.4,
+          "precisionAt10": 0.3,
           "recallAt20": 1,
-          "ndcgAt10": 0.69341203327967,
+          "ndcgAt10": 0.63984622044598,
           "mrr": 0.5
         }
       },
@@ -4969,11 +4971,10 @@
             "grade": null
           },
           {
-            "workId": "ol-OL551296W",
-            "title": "The 100 simple secrets of happy people",
+            "workId": "ol-OL2702258W",
+            "title": "The power of letting go",
             "authors": [
-              "Niven, David",
-              "David Niven"
+              "Pam W. Vredevelt"
             ],
             "grade": null
           }
@@ -5262,7 +5263,7 @@
         "hybrid": {
           "precisionAt10": 0.2,
           "recallAt20": 0.75,
-          "ndcgAt10": 0.12564795201110823,
+          "ndcgAt10": 0.12812669603930832,
           "mrr": 0.25
         }
       },
@@ -5945,10 +5946,10 @@
             "grade": 1
           },
           {
-            "workId": "ol-OL17919031W",
-            "title": "New Dark Age",
+            "workId": "ol-OL16327712W",
+            "title": "What technology wants",
             "authors": [
-              "James Bridle"
+              "Kevin Kelly"
             ],
             "grade": null
           }

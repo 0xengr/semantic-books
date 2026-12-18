@@ -628,8 +628,8 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 
 ## Checkpoint K: After Tasks 27–28
 
-- [ ] All three pages work at all target widths with keyboard and accessibility checks passing.
-- [ ] Real catalog data, missing-field fallbacks, loading, empty, error, and 404 states verified.
+- [x] All three pages work at all target widths with keyboard and accessibility checks passing.
+- [x] Real catalog data, missing-field fallbacks, loading, empty, error, and 404 states verified.
 - [ ] Owner reviews the UI at Checkpoint K.
 
 ---
@@ -708,13 +708,13 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 **Description:** Add production Dockerfiles for `apps/api` and `apps/web`, a Compose file wiring services and secrets, and an API entrypoint that builds/reuses LanceDB from the committed snapshot in a persisted volume.
 
 **Acceptance criteria:**
-- [ ] `docker compose up --build` starts API + web, API builds/reuses LanceDB on a volume from the committed snapshot, and web reaches API.
-- [ ] Missing `OPENCODE_API_KEY` fails with a clear log; the key is passed server-side only and never baked into public assets.
-- [ ] Health checks and .dockerignore exist; fresh-volume startup verified.
+- [x] `docker compose up --build` starts API + web, API builds/reuses LanceDB on a volume from the committed snapshot, and web reaches API.
+- [x] Missing `OPENCODE_API_KEY` fails with a clear log; the key is passed server-side only and never baked into public assets.
+- [x] Health checks and .dockerignore exist; fresh-volume startup verified.
 
 **Verification:**
-- [ ] Run: `docker compose up --build` from clean volumes; smoke search, detail, similar, popular, categories.
-- [ ] Confirm web bundle/network requests expose no embedding key.
+- [x] Run: `docker compose up --build` from clean volumes; smoke search, detail, similar, popular, categories.
+- [x] Confirm web bundle/network requests expose no embedding key.
 
 **Dependencies:** Tasks 28, 31  
 **Files likely touched:** `apps/api/Dockerfile`, `apps/web/Dockerfile`, `docker-compose.yml`, `scripts/docker-entrypoint.sh`, `.dockerignore`  
@@ -727,12 +727,12 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 **Description:** Document the project for developers and reviewers: overview/architecture, commands, environment variables, ingestion/embedding/evaluation reproducibility, data sources/licensing/attribution, evaluation results summary, Docker local flow, and deployment steps.
 
 **Acceptance criteria:**
-- [ ] Fresh-clone path is documented: install → embed/setup → dev → eval → Docker, with required env vars and no secrets.
-- [ ] Data source, license/attribution notes, evaluation summary, and architecture boundaries are accurate.
-- [ ] Deployment guide explains owner-supplied hosting account/secret and the container/volume requirements.
+- [x] Fresh-clone path is documented: install → embed/setup → dev → eval → Docker, with required env vars and no secrets.
+- [x] Data source, license/attribution notes, evaluation summary, and architecture boundaries are accurate.
+- [x] Deployment guide explains owner-supplied hosting account/secret and the container/volume requirements.
 
 **Verification:**
-- [ ] Follow commands from a clean checkout (or simulated clean copy); verify links and examples.
+- [x] Follow commands from a clean checkout (or simulated clean copy); verify links and examples.
 - [ ] Owner review of README and docs.
 
 **Dependencies:** Tasks 31, 32  
@@ -746,12 +746,12 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 **Description:** Execute the complete verification checklist against spec §19, resolve small final defects, prepare production config, and deploy using owner-provided hosting credentials and `OPENCODE_API_KEY`. If credentials are unavailable, deliver a verified deployment handoff and record the gap.
 
 **Acceptance criteria:**
-- [ ] `bun test`, `bun run typecheck`, `bun run lint`, `bun run build`, `bun run eval`, and clean Docker Compose smoke all pass.
-- [ ] Spec success criteria 1–13 are verified in `docs/verification.md`; UI manual checks are recorded.
-- [ ] With credentials: public URL is live and smoke-tested. Without credentials: deployment-ready handoff is complete and the external gap is explicitly recorded.
+- [x] `bun test`, `bun run typecheck`, `bun run lint`, `bun run build`, `bun run eval`, and clean Docker Compose smoke all pass.
+- [x] Spec success criteria 1–13 are verified in `docs/verification.md`; UI manual checks are recorded.
+- [x] With credentials: public URL is live and smoke-tested. Without credentials: deployment-ready handoff is complete and the external gap is explicitly recorded.
 
 **Verification:**
-- [ ] Run all listed commands; perform live smoke on search, exact hit, missing-title alternatives, similar, popular, and detail.
+- [x] Run all listed commands; perform live smoke on search, exact hit, missing-title alternatives, similar, popular, and detail.
 - [ ] If deployed, verify public URL in a clean browser session.
 
 **Dependencies:** Task 33  
@@ -762,6 +762,6 @@ Legend: `S` = 1–2 files, `M` = 3–5 files. Any task that grows past 5 files o
 
 ## Checkpoint M: After Tasks 32–34
 
-- [ ] All 13 success criteria in spec §19 are verified and recorded.
-- [ ] Local Docker flow works from a clean state; public URL is live or the credential-dependent gap is documented.
+- [x] All 13 success criteria in spec §19 are verified and recorded.
+- [x] Local Docker flow works from a clean state; public URL is live or the credential-dependent gap is documented.
 - [ ] Owner accepts the finished MVP.

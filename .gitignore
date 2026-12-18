@@ -35,8 +35,13 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# local coding-agent skill installs (not part of the application)
+.agents/
+skills-lock.json
+
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel

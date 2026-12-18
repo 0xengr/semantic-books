@@ -1,6 +1,6 @@
 # Evaluation Report
 
-**Generated:** 2026-12-17T15:22:20.906Z
+**Generated:** 2026-12-17T16:11:23.370Z
 **Status:** PASS
 
 ## Evaluation Set
@@ -21,8 +21,8 @@
 | Mode | Precision@10 | Recall@20 | NDCG@10 | MRR |
 | --- | ---: | ---: | ---: | ---: |
 | lexical | 0.182 | 0.600 | 0.407 | 0.562 |
-| semantic | 0.280 | 0.850 | 0.646 | 0.772 |
-| hybrid | 0.285 | 0.813 | 0.658 | 0.768 |
+| semantic | 0.280 | 0.854 | 0.647 | 0.772 |
+| hybrid | 0.283 | 0.813 | 0.659 | 0.768 |
 
 Semantic beats lexical on 50 queries; semantic+hybrid win on 47 queries.
 
@@ -51,8 +51,8 @@ Passed 5/5 author lookups.
 
 | Check | Status | Actual | Expected | Description | Details |
 | --- | --- | ---: | ---: | --- | --- |
-| hybrid_ndcg10_gain | PASS | 0.251 | 0.100 | Hybrid NDCG@10 must be at least lexical NDCG@10 + 0.1 | hybrid=0.658, lexical=0.407 |
-| hybrid_not_below_semantic | PASS | 0.658 | 0.646 | Hybrid NDCG@10 must not underperform semantic-only NDCG@10 | hybrid=0.658, semantic=0.646 |
+| hybrid_ndcg10_gain | PASS | 0.251 | 0.100 | Hybrid NDCG@10 must be at least lexical NDCG@10 + 0.1 | hybrid=0.659, lexical=0.407 |
+| hybrid_not_below_semantic | PASS | 0.659 | 0.647 | Hybrid NDCG@10 must not underperform semantic-only NDCG@10 | hybrid=0.659, semantic=0.647 |
 | semantic_contribution | PASS | 47.000 | >= 1 | At least one discovery scenario must be won with semantic retrieval (semantic and hybrid beat lexical) | semantic beats lexical on 50 queries; semantic+hybrid win on 47 |
 | exact_title_top1_accuracy | PASS | 1.000 | 1.000 | Exact title lookup top-1 accuracy must be 100% | 6/6 |
 | exact_isbn_top1_accuracy | PASS | 1.000 | 1.000 | Exact ISBN lookup top-1 accuracy must be 100% | 9/9 |
@@ -66,13 +66,13 @@ Passed 5/5 author lookups.
 | --- | --- | --- | ---: | ---: | ---: |
 | discovery-01 | category | a beginner-friendly guide to programming with Python | 0.828 | 0.828 | 0.955 |
 | discovery-02 | category | the history of the internet and how Silicon Valley companies grew | 0.285 | 0.814 | 0.814 |
-| discovery-03 | category | critical books about big tech, surveillance, and technology's social impact | 0.589 | 0.992 | 0.754 |
+| discovery-03 | category | critical books about big tech, surveillance, and technology's social impact | 0.589 | 1.000 | 0.754 |
 | discovery-04 | category | understanding cosmology, the Big Bang, and the scale of the universe | 0.332 | 0.644 | 0.834 |
 | discovery-05 | category | evolution by natural selection and the evidence for it | 0.651 | 0.764 | 0.785 |
 | discovery-06 | category | how the brain produces consciousness and perception | 0.897 | 0.914 | 0.901 |
 | discovery-07 | category | learn calculus from first principles or as a beginner | 0.258 | 0.721 | 0.804 |
 | discovery-08 | category | probability and statistics explained clearly, including how numbers can mislead | 0.000 | 0.926 | 0.926 |
-| discovery-09 | category | famous theorems and the beauty and history of mathematics | 0.325 | 0.418 | 0.560 |
+| discovery-09 | category | famous theorems and the beauty and history of mathematics | 0.325 | 0.418 | 0.566 |
 | discovery-10 | category | dystopian and speculative science fiction about technology and society | 0.266 | 0.000 | 0.000 |
 | discovery-11 | category | nineteenth-century classic novels about society, class, and morality | 0.000 | 0.892 | 0.839 |
 | discovery-12 | category | coming-of-age stories about young people finding identity and belonging | 0.000 | 0.537 | 0.325 |
@@ -91,20 +91,20 @@ Passed 5/5 author lookups.
 | discovery-25 | category | how memory, habits, and decision-making shape human behavior | 0.000 | 0.118 | 0.233 |
 | discovery-26 | category | attachment, romantic love, and healing in relationships | 0.515 | 0.325 | 0.479 |
 | discovery-27 | category | social psychology, persuasion, and how groups influence behavior | 0.720 | 0.773 | 0.583 |
-| discovery-28 | category | starting and scaling a technology startup | 0.515 | 0.737 | 0.805 |
+| discovery-28 | category | starting and scaling a technology startup | 0.515 | 0.773 | 0.886 |
 | discovery-29 | category | leadership, management, and building strong organizational culture | 0.440 | 0.768 | 0.845 |
 | discovery-30 | category | personal finance and investing for beginners | 0.643 | 0.938 | 0.942 |
 | discovery-31 | category | economic inequality, capitalism, and critiques of market economies | 0.750 | 0.907 | 0.953 |
 | discovery-32 | category | global development, poverty, and globalization | 0.000 | 0.389 | 0.788 |
 | discovery-33 | category | the history of money, finance, and economic crises | 0.714 | 0.773 | 0.840 |
-| discovery-34 | category | memoirs of overcoming poverty, trauma, and difficult childhoods | 0.327 | 0.649 | 0.693 |
+| discovery-34 | category | memoirs of overcoming poverty, trauma, and difficult childhoods | 0.327 | 0.649 | 0.640 |
 | discovery-35 | category | biographies of scientists, inventors, and technological visionaries | 0.149 | 0.257 | 0.412 |
 | discovery-36 | category | memoirs about illness, grief, and mortality | 0.773 | 0.737 | 0.560 |
 | discovery-37 | category | building better habits, focus, and personal productivity | 0.222 | 0.827 | 0.823 |
 | discovery-38 | category | mindfulness, happiness, and inner peace | 0.172 | 0.050 | 0.000 |
 | discovery-39 | category | creativity, courage, and personal growth | 0.149 | 0.675 | 0.551 |
 | discovery-40 | category | literary criticism, close reading, and the craft of writing | 0.318 | 0.840 | 0.773 |
-| discovery-41 | category | world literature and classic epics from ancient and modern cultures | 0.061 | 0.246 | 0.126 |
+| discovery-41 | category | world literature and classic epics from ancient and modern cultures | 0.061 | 0.246 | 0.128 |
 | discovery-42 | category | gothic and supernatural literary classics | 0.840 | 0.644 | 0.633 |
 | discovery-43 | category | Romantic and Victorian poetry about nature and imagination | 0.172 | 0.662 | 0.594 |
 | discovery-44 | category | modern and confessional poetry about love, identity, and trauma | 0.108 | 0.226 | 0.387 |
