@@ -7,6 +7,7 @@ try {
   const context = await createApiContext();
   const server = Bun.serve({
     port,
+    hostname: process.env.API_HOST ?? "0.0.0.0",
     fetch: createApp(context).fetch,
   });
 

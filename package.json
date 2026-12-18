@@ -5,7 +5,7 @@
   "private": true,
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
-    "dev": "bun run --filter './apps/*' --parallel dev",
+    "dev": "bun --env-file=.env run --filter './apps/*' --parallel dev",
     "build": "bun run --filter './apps/*' build",
     "start": "bun run --filter './apps/web' start",
     "ingest": "bun packages/ingestion/src/cli.ts",

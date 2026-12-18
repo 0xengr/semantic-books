@@ -1,0 +1,34 @@
+# dependency and build output generated on the host
+node_modules/
+apps/*/node_modules/
+packages/*/node_modules/
+.next/
+apps/web/.next/
+dist/
+apps/api/dist/
+*.tsbuildinfo
+apps/web/next-env.d.ts
+
+# generated data, cache, and local secrets must never enter an image
+.data/
+.cache/
+.env
+.env.*
+!.env.example
+
+# version control, tests, and local tooling
+.git/
+.gitignore
+coverage/
+docs/
+eval/
+tasks/
+.agents/
+skills-lock.json
+AGENTS.md
+CLAUDE.md
+README.md
+
+# editor / OS noise
+.DS_Store
+*.log

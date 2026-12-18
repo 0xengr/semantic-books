@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --watch src/index.ts",
-    "start": "bun src/index.ts",
+    "dev": "bun --cwd ../.. --watch apps/api/src/index.ts",
+    "start": "bun --cwd ../.. apps/api/src/index.ts",
     "build": "bun build src/index.ts --target=bun --outdir=dist",
     "test": "bun test",
     "typecheck": "tsc --noEmit -p tsconfig.json"
